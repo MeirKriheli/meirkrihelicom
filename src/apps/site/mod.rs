@@ -1,5 +1,7 @@
 //! Main website application.
 
+pub mod cli;
+pub mod import;
 pub mod markdown;
 pub mod migrations;
 mod routes;
@@ -17,4 +19,5 @@ pub fn register() -> AppRegistration {
             .route("/health-check", get(StatusCode::OK)),
     )
     .with_migrations(migrations::SITE_MIGRATIONS)
+    .with_cli(cli::get_commands(), cli::SiteCliHandler)
 }
