@@ -27,6 +27,9 @@ site-controls = שפה ותצוגה
 not-found-title = הדף לא נמצא
 not-found-message = הדף שחיפשת אינו קיים.
 back-home = חזרה לדף הבית
+copy-code = העתקת קוד
+copied = הועתק
+copy-failed = העתקה נכשלה
 
 # Admin content labels
 Content = תוכן

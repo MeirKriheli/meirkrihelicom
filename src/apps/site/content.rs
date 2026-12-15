@@ -140,6 +140,9 @@ pub struct Labels {
     pub posts: String,
     pub opens_new_tab: String,
     pub site_controls: String,
+    pub copy_code: String,
+    pub copied: String,
+    pub copy_failed: String,
 }
 
 /// Navigation entry.
@@ -354,6 +357,9 @@ pub async fn build_chrome(
             posts: meta.fluent("posts"),
             opens_new_tab: meta.fluent("opens-new-tab"),
             site_controls: meta.fluent("site-controls"),
+            copy_code: meta.fluent("copy-code"),
+            copied: meta.fluent("copied"),
+            copy_failed: meta.fluent("copy-failed"),
         },
     })
 }

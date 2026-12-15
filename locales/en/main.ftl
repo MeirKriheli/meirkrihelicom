@@ -27,6 +27,9 @@ site-controls = Language and display
 not-found-title = Page not found
 not-found-message = The page you are looking for does not exist.
 back-home = Back to home
+copy-code = Copy code
+copied = Copied
+copy-failed = Copy failed
 
 # Admin content labels
 Content = Content

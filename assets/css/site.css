@@ -594,6 +594,73 @@ html[dir="rtl"] blockquote {
 }
 
 /* Code blocks (syntax.css supplies token colors) */
+.code-block {
+  position: relative;
+  margin: 1.25rem 0;
+}
+
+.code-block .highlight {
+  margin: 0;
+}
+
+.copy-code-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(147, 161, 161, 0.35);
+  border-radius: 0.35rem;
+  background: var(--site-code-bg);
+  box-shadow: none;
+  color: var(--base1);
+  cursor: pointer;
+}
+
+.copy-code-button:hover,
+.copy-code-button:focus {
+  border-color: var(--base1);
+  background: var(--site-code-bg);
+  box-shadow: none;
+  color: var(--base3);
+}
+
+.copy-code-button:focus-visible {
+  outline: 2px solid var(--site-nav-active);
+  outline-offset: 2px;
+}
+
+.copy-code-button svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+.copy-code-button .icon-check,
+.copy-code-button .icon-error {
+  display: none;
+}
+
+.copy-code-button[data-state="copied"] .icon-copy,
+.copy-code-button[data-state="error"] .icon-copy {
+  display: none;
+}
+
+.copy-code-button[data-state="copied"] .icon-check {
+  display: block;
+}
+
+.copy-code-button[data-state="error"] .icon-error {
+  display: block;
+  color: #ff8f85;
+}
+
 .highlight {
   background: var(--site-code-bg);
   color: var(--base1);
