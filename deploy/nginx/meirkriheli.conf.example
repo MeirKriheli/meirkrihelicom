@@ -6,7 +6,9 @@
 #
 # Static media stays on disk under /srv/meirkriheli.com/static and keeps the
 # historical root URLs (/img, /font, /talks). Everything else is served by the
-# Lahak application.
+# Lahak application: legacy /blog.rss and /tag.rss redirects, feeds, 404 pages,
+# and trailing-slash redirects are all handled by the app, so the old document
+# root, try_files, error_page, and rewrite rules should be removed.
 
 upstream meirkriheli_app {
     server 127.0.0.1:8000;
@@ -27,7 +29,8 @@ server {
 
     ssl_certificate     /etc/letsencrypt/live/meirkriheli.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/meirkriheli.com/privkey.pem;
-    ssl_protocols       TLSv1.2 TLSv1.3;
+    include             /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
 
     return 301 https://meirkriheli.com$request_uri;
 }
@@ -39,7 +42,8 @@ server {
 
     ssl_certificate     /etc/letsencrypt/live/meirkriheli.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/meirkriheli.com/privkey.pem;
-    ssl_protocols       TLSv1.2 TLSv1.3;
+    include             /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
 
     server_tokens off;
     client_max_body_size 2m;

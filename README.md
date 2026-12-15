@@ -190,13 +190,26 @@ legacy source, run `import-hugo` once on the server instead.
 
 5. **Replace the nginx vhost** with `deploy/nginx/meirkriheli.conf.example`.
    Static media stays on disk at `/img`, `/font`, `/talks/<name>/...` and
-   `/favicon.ico`; the `/talks/` page itself and every other route proxy to
-   Lahak on `127.0.0.1:8000`. Keep the old document root/vhost as a rollback
-   backup, then run:
+   `/favicon.ico` under `/srv/meirkriheli.com/static/`; the `/talks/` page
+   itself and every other route proxy to Lahak on `127.0.0.1:8000`. The app
+   handles legacy `/blog.rss` and `/tag.rss` redirects, feeds, 404 pages, and
+   trailing-slash redirects, so remove the old document-root `try_files`,
+   `error_page`, and `rewrite` rules. If your media still lives directly under
+   `/srv/meirkriheli.com/{img,font,talks}`, move it into the `static/`
+   directory from step 2 or adjust the aliases accordingly. Keep the old
+   vhost/document root as a rollback backup, then run:
 
    ```shell
    sudo nginx -t && sudo systemctl reload nginx
    ```
+
+   The example matches the Certbot-managed TLS files in
+   `/etc/letsencrypt/options-ssl-nginx.conf` and
+   `/etc/letsencrypt/ssl-dhparams.pem`; adjust those paths if your Certbot
+   layout differs. If production keeps the default `/admin` path,
+   `check --deploy` reports `site.security.W001`: either configure a
+   non-default `admin_url`, restrict/rate-limit `/admin` at nginx, or silence
+   that check in `checks.silenced`.
 
 6. **Verify** `/`, `/en`, posts, `/talks/`, feeds, `/sitemap.xml`, redirects,
    and `/admin`. The custom server applies the Disqus/YouTube-compatible CSP in
