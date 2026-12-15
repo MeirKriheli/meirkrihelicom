@@ -442,6 +442,11 @@ html[dir="rtl"] .home-intro {
   padding: 0;
 }
 
+.more-list li {
+  list-style: none;
+  margin: 0;
+}
+
 .more-list a {
   font-weight: 500;
 }
@@ -607,6 +612,14 @@ html[dir="rtl"] .toc-level-3 {
   gap: 0.5rem;
 }
 
+/* Pico applies `ul li { list-style: square }` directly to list items. */
+.tag-pills li,
+.tag-cloud li {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .tag-pills a,
 .tag-pill {
   display: inline-block;
@@ -653,6 +666,16 @@ html[dir="rtl"] .toc-level-3 {
 .comments,
 .post-footer {
   margin-top: 2rem;
+}
+
+.translations ul {
+  list-style: none;
+  padding: 0;
+}
+
+.translations li {
+  list-style: none;
+  margin-bottom: 0.25rem;
 }
 
 .post-footer {
