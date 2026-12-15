@@ -2210,6 +2210,7 @@ dependencies = [
  "askama",
  "async-trait",
  "axum",
+ "axum_csrf",
  "clap",
  "fluent-templates",
  "lahak",
@@ -2224,6 +2225,10 @@ dependencies = [
  "time",
  "tokio",
  "tower-http",
+ "tower-livereload",
+ "tower-sessions",
+ "tower-sessions-core",
+ "tower-sessions-sqlx-store",
  "tracing",
  "validator",
 ]

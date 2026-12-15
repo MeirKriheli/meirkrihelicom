@@ -374,7 +374,8 @@ pub async fn load_page(
 pub async fn count_posts(pool: &PgPool, language: &str) -> Result<i64, String> {
     sqlx::query_scalar(
         "SELECT COUNT(*) FROM posts p
-         JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1",
+         JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
+         WHERE NOT p.is_draft",
     )
     .bind(language)
     .fetch_one(pool)
@@ -393,6 +394,7 @@ pub async fn load_post_cards(
         "SELECT p.slug, p.published_date, pt.title, pt.summary_html
          FROM posts p
          JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
+         WHERE NOT p.is_draft
          ORDER BY p.published_date DESC, p.id DESC
          LIMIT $2 OFFSET $3",
     )
@@ -446,7 +448,7 @@ pub async fn load_post_by_slug(
                 pt.title, pt.summary_html, pt.body_html, pt.toc_html
          FROM posts p
          JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $2
-         WHERE p.slug = $1",
+         WHERE p.slug = $1 AND NOT p.is_draft",
     )
     .bind(slug)
     .bind(language)
@@ -502,6 +504,7 @@ pub async fn load_tag_cloud(pool: &PgPool, language: &str) -> Result<Vec<TagClou
         "SELECT t.slug, t.name, COUNT(*)::bigint
          FROM tags t
          JOIN post_tags ptg ON ptg.tag_id = t.id
+         JOIN posts p ON p.id = ptg.post_id AND NOT p.is_draft
          JOIN post_translations tr ON tr.post_id = ptg.post_id AND tr.language = $1
          GROUP BY t.id, t.slug, t.name
          ORDER BY lower(t.slug)",
@@ -554,7 +557,7 @@ pub async fn load_tag_page(
          FROM posts p
          JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
          JOIN post_tags ptg ON ptg.post_id = p.id
-         WHERE ptg.tag_id = $2
+         WHERE ptg.tag_id = $2 AND NOT p.is_draft
          ORDER BY p.published_date DESC, p.id DESC",
     )
     .bind(language)
@@ -606,7 +609,7 @@ pub async fn load_feed_posts(
              JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
              JOIN post_tags ptg ON ptg.post_id = p.id
              JOIN tags t ON t.id = ptg.tag_id
-             WHERE t.slug = $2
+             WHERE t.slug = $2 AND NOT p.is_draft
              ORDER BY p.published_date DESC, p.id DESC",
         )
         .bind(language)
@@ -618,6 +621,7 @@ pub async fn load_feed_posts(
             "SELECT p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
              FROM posts p
              JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
+             WHERE NOT p.is_draft
              ORDER BY p.published_date DESC, p.id DESC",
         )
         .bind(language)

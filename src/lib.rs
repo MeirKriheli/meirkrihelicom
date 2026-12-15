@@ -8,3 +8,5 @@ pub mod apps;
 pub mod cli;
 /// Production security headers.
 pub mod security;
+/// Application server assembly with site-aware admin translations.
+mod server;

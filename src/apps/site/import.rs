@@ -184,9 +184,10 @@ pub async fn import_hugo_content(
     reference_urls.insert("tags".to_owned(), "/tags/".to_owned());
 
     for post in &posts {
+        let is_draft = post.docs.values().any(|doc| doc.bool("draft"));
         let post_id: i64 = sqlx::query_scalar(
-            "INSERT INTO posts (slug, published_at, published_date)
-             VALUES ($1, $2, $3)
+            "INSERT INTO posts (slug, published_at, published_date, is_draft)
+             VALUES ($1, $2, $3, $4)
              ON CONFLICT (slug) DO UPDATE SET
                  published_at = EXCLUDED.published_at,
                  published_date = EXCLUDED.published_date,
@@ -196,6 +197,7 @@ pub async fn import_hugo_content(
         .bind(&post.slug)
         .bind(post.published_at)
         .bind(post.published_date)
+        .bind(is_draft)
         .fetch_one(&mut *tx)
         .await
         .map_err(|error| format!("database error importing post {}: {error}", post.slug))?;

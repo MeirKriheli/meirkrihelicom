@@ -778,7 +778,42 @@ html[dir="rtl"] .toc-level-3 {
 
 .footer-socials {
   display: flex;
+  align-items: center;
   gap: 1rem;
+}
+
+.footer-socials a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--site-footer-text);
+  fill: currentColor;
+  text-decoration: none;
+}
+
+.footer-socials a:hover,
+.footer-socials a:focus {
+  text-decoration: none;
+}
+
+.footer-socials a.twitter:hover,
+.footer-socials a.twitter:focus {
+  color: #1da1f2;
+}
+
+.footer-socials a.github:hover,
+.footer-socials a.github:focus {
+  color: #6cc644;
+}
+
+.footer-socials a.linkedin:hover,
+.footer-socials a.linkedin:focus {
+  color: #0077b5;
+}
+
+.footer-socials svg {
+  display: block;
+  width: 32px;
+  height: 32px;
 }
 
 /* Responsive tweaks */

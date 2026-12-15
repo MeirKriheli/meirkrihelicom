@@ -788,6 +788,7 @@ async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
     let post_rows: Vec<(String, Date, String)> = sqlx::query_as(
         "SELECT p.slug, p.published_date, pt.language
          FROM posts p JOIN post_translations pt ON pt.post_id = p.id
+         WHERE NOT p.is_draft
          ORDER BY p.published_date DESC, p.id DESC",
     )
     .fetch_all(&state.db_pool)

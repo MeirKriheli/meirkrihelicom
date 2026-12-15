@@ -17,14 +17,14 @@ const TAG_META: AdminMeta = AdminMeta::new(
     "Tag",
     "Tags",
     "Content",
-    &["Name", "Slug", "Posts"],
+    &["name", "slug", "posts"],
 );
 
 const TAG_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(50)
-    .sortable(&["Name", "Slug"])
-    .default_ordering(&["Name"])
-    .search(&["Name", "Slug"]);
+    .sortable(&["name", "slug"])
+    .default_ordering(&["name"])
+    .search(&["name", "slug"]);
 
 /// Admin CRUD module for tags.
 pub struct TagAdmin;
@@ -34,11 +34,11 @@ pub struct TagAdmin;
 pub struct TagForm {
     pub authentication_token: String,
 
-    #[widget(TextInput::new(), label = "Name")]
+    #[widget(TextInput::new(), label = "name")]
     #[validate(length(min = 1, max = 250))]
     pub name: String,
 
-    #[widget(TextInput::new(), label = "Slug")]
+    #[widget(TextInput::new(), label = "slug")]
     #[validate(length(min = 1, max = 200))]
     pub slug: String,
 
@@ -138,7 +138,7 @@ impl AdminCrudModule for TagAdmin {
         );
         builder.push(" ORDER BY ").push(order_by(
             &query.ordering,
-            &[("Name", "t.name"), ("Slug", "t.slug")],
+            &[("name", "t.name"), ("slug", "t.slug")],
             "t.id",
         ));
         builder
@@ -157,9 +157,9 @@ impl AdminCrudModule for TagAdmin {
             .map(|(id, name, slug, count)| {
                 serde_json::json!({
                     "id": id.to_string(),
-                    "Name": name,
-                    "Slug": slug,
-                    "Posts": count.to_string(),
+                    "name": name,
+                    "slug": slug,
+                    "posts": count.to_string(),
                 })
             })
             .collect();

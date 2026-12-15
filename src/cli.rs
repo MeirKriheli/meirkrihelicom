@@ -95,7 +95,8 @@ impl HostCliCommandHandler for RunServerCommand {
             }
         }
 
-        let (listener, app, session_store) = lahak::build_application(settings, registrations).await;
+        let (listener, app, session_store) =
+            crate::server::build_application(settings, registrations).await;
         let app = if settings.application.production {
             app.layer(axum::middleware::from_fn(
                 crate::security::apply_security_headers,

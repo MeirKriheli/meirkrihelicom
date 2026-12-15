@@ -12,6 +12,7 @@ use validator::Validate;
 use super::common::{
     apply_search, body_format_choices, db_error, kind_choices, order_by, parse_id,
 };
+use super::widgets::MarkdownEditor;
 use crate::apps::site::import::slugify;
 use crate::apps::site::markdown::{render_markdown, sanitize_content};
 
@@ -20,23 +21,17 @@ const PAGE_META: AdminMeta = AdminMeta::new(
     "Page",
     "Pages",
     "Content",
-    &[
-        "Title (Hebrew)",
-        "Title (English)",
-        "Slug",
-        "Kind",
-        "Menu order",
-    ],
+    &["title_he", "title_en", "slug", "kind", "menu_order"],
 );
 
 const PAGE_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(25)
-    .sortable(&["Title (Hebrew)", "Title (English)", "Slug", "Kind"])
-    .default_ordering(&["Slug"])
-    .search(&["Title (Hebrew)", "Title (English)", "Slug"]);
+    .sortable(&["title_he", "title_en", "slug", "kind"])
+    .default_ordering(&["slug"])
+    .search(&["title_he", "title_en", "slug"]);
 
 const PAGE_FIELDSETS: &[AdminFieldset] = &[
-    AdminFieldset::new(Some("Page details")).fields(&[
+    AdminFieldset::new(Some("page-details")).fields(&[
         "slug",
         "kind",
         "body_format",
@@ -44,8 +39,8 @@ const PAGE_FIELDSETS: &[AdminFieldset] = &[
         "menu_order",
         "show_in_menu",
     ]),
-    AdminFieldset::new(Some("Hebrew")).fields(&["title_he", "description_he", "body_he"]),
-    AdminFieldset::new(Some("English")).fields(&["title_en", "description_en", "body_en"]),
+    AdminFieldset::new(Some("hebrew")).fields(&["title_he", "description_he", "body_he"]),
+    AdminFieldset::new(Some("english")).fields(&["title_en", "description_en", "body_en"]),
 ];
 
 /// Admin CRUD module for static and section pages.
@@ -56,38 +51,38 @@ pub struct PageAdmin;
 pub struct PageForm {
     pub authentication_token: String,
 
-    #[widget(label = "Slug")]
+    #[widget(label = "slug")]
     #[validate(length(min = 1, max = 200))]
     pub slug: String,
 
-    #[widget(Select::new(), options = "kind_options", label = "Kind")]
+    #[widget(Select::new(), options = "kind_options", label = "kind")]
     pub kind: String,
     pub kind_options: Choices,
 
-    #[widget(Select::new(), options = "body_format_options", label = "Body format")]
+    #[widget(Select::new(), options = "body_format_options", label = "body-format")]
     pub body_format: String,
     pub body_format_options: Choices,
 
     #[widget(
         TextInput::new(),
-        label = "Featured image URL",
+        label = "featured-image-url",
         required = false
     )]
     pub featured_image: String,
 
     #[widget(
         TextInput::new(),
-        label = "Menu order (optional)",
+        label = "menu-order-optional",
         required = false
     )]
     pub menu_order: String,
 
-    #[widget(label = "Show in menu")]
+    #[widget(label = "show-in-menu")]
     pub show_in_menu: bool,
 
     #[widget(
         TextInput::new().attr("dir", "rtl").attr("lang", "he"),
-        label = "Title (Hebrew)"
+        label = "title-he"
     )]
     #[validate(length(min = 1, max = 500))]
     pub title_he: String,
@@ -97,24 +92,24 @@ pub struct PageForm {
             .rows(3)
             .attr("dir", "rtl")
             .attr("lang", "he"),
-        label = "Description (Hebrew)",
+        label = "description-he",
         required = false
     )]
     pub description_he: String,
 
     #[widget(
-        Textarea::new()
+        MarkdownEditor::new()
             .rows(18)
             .attr("dir", "rtl")
             .attr("lang", "he"),
-        label = "Body (Hebrew)",
+        label = "body-he",
         required = false
     )]
     pub body_he: String,
 
     #[widget(
         TextInput::new().attr("dir", "ltr").attr("lang", "en"),
-        label = "Title (English)"
+        label = "title-en"
     )]
     #[validate(length(min = 1, max = 500))]
     pub title_en: String,
@@ -124,17 +119,17 @@ pub struct PageForm {
             .rows(3)
             .attr("dir", "ltr")
             .attr("lang", "en"),
-        label = "Description (English)",
+        label = "description-en",
         required = false
     )]
     pub description_en: String,
 
     #[widget(
-        Textarea::new()
+        MarkdownEditor::new()
             .rows(18)
             .attr("dir", "ltr")
             .attr("lang", "en"),
-        label = "Body (English)",
+        label = "body-en",
         required = false
     )]
     pub body_en: String,
@@ -381,10 +376,10 @@ impl AdminCrudModule for PageAdmin {
         builder.push(" ORDER BY ").push(order_by(
             &query.ordering,
             &[
-                ("Title (Hebrew)", "pt_he.title"),
-                ("Title (English)", "pt_en.title"),
-                ("Slug", "p.slug"),
-                ("Kind", "p.kind"),
+                ("title_he", "pt_he.title"),
+                ("title_en", "pt_en.title"),
+                ("slug", "p.slug"),
+                ("kind", "p.kind"),
             ],
             "p.id",
         ));
@@ -404,11 +399,11 @@ impl AdminCrudModule for PageAdmin {
             .map(|(id, slug, kind, menu_order, title_he, title_en)| {
                 serde_json::json!({
                     "id": id.to_string(),
-                    "Title (Hebrew)": title_he,
-                    "Title (English)": title_en,
-                    "Slug": slug,
-                    "Kind": kind,
-                    "Menu order": menu_order.map(|value| value.to_string()).unwrap_or_default(),
+                    "title_he": title_he,
+                    "title_en": title_en,
+                    "slug": slug,
+                    "kind": kind,
+                    "menu_order": menu_order.map(|value| value.to_string()).unwrap_or_default(),
                 })
             })
             .collect();

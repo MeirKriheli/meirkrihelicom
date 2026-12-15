@@ -1,0 +1,269 @@
+/* Admin Markdown editor widget (CodeMirror 6). Loaded on demand by
+   assets/js/admin-markdown-editor.js. */
+
+.markdown-editor {
+  --md-editor-bg: var(--pico-form-element-background-color, #ffffff);
+  --md-editor-fg: var(--pico-form-element-color, #1f2933);
+  --md-editor-border: var(--pico-form-element-border-color, #cbd2d9);
+  --md-editor-muted: var(--pico-muted-color, #66788a);
+  --md-editor-accent: var(--pico-primary, #0172ad);
+  --md-editor-focus: var(--pico-primary-focus, rgba(1, 114, 173, 0.25));
+  --md-editor-toolbar-bg: var(--pico-card-sectioning-background-color, #f3f5f7);
+  --md-editor-hover-bg: rgba(127, 127, 127, 0.12);
+  --md-editor-active-line: rgba(127, 127, 127, 0.08);
+  --md-editor-code-bg: rgba(127, 127, 127, 0.12);
+  --md-syntax-heading: #b58900;
+  --md-syntax-link: #268bd2;
+  --md-syntax-code: #d33682;
+  --md-syntax-quote: #657b83;
+  --md-syntax-meta: #93a1a1;
+  --md-syntax-list: #cb4b16;
+  width: 100%;
+  margin: 0;
+}
+
+:root[data-theme="dark"] .markdown-editor {
+  --md-syntax-heading: #e0b341;
+  --md-syntax-link: #5fb3e6;
+  --md-syntax-code: #f06fa6;
+  --md-syntax-quote: #93a1a1;
+  --md-syntax-meta: #839496;
+  --md-syntax-list: #fd9a4b;
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .markdown-editor {
+    --md-syntax-heading: #e0b341;
+    --md-syntax-link: #5fb3e6;
+    --md-syntax-code: #f06fa6;
+    --md-syntax-quote: #93a1a1;
+    --md-syntax-meta: #839496;
+    --md-syntax-list: #fd9a4b;
+  }
+}
+
+.markdown-editor [hidden] {
+  display: none !important;
+}
+
+.markdown-editor-enhanced > textarea {
+  display: none;
+}
+
+.markdown-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--md-editor-border);
+  border-bottom: 0;
+  border-radius: var(--pico-border-radius, 0.25rem) var(--pico-border-radius, 0.25rem) 0 0;
+  background: var(--md-editor-toolbar-bg);
+}
+
+.markdown-editor-toolbar .markdown-editor-button {
+  width: auto;
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--pico-border-radius, 0.25rem);
+  background: transparent;
+  box-shadow: none;
+  color: var(--md-editor-fg);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+.markdown-editor-toolbar .markdown-editor-button:hover,
+.markdown-editor-toolbar .markdown-editor-button:focus-visible {
+  border-color: var(--md-editor-border);
+  background: var(--md-editor-hover-bg);
+  color: var(--md-editor-fg);
+}
+
+.markdown-editor-toolbar .markdown-editor-button:focus-visible {
+  outline: 2px solid var(--md-editor-focus);
+  outline-offset: 1px;
+}
+
+.markdown-editor-toolbar .markdown-editor-button[aria-pressed="true"] {
+  border-color: var(--md-editor-accent);
+  background: var(--md-editor-accent);
+  color: var(--pico-primary-inverse, #ffffff);
+}
+
+.markdown-editor-toolbar .markdown-editor-button.is-bold {
+  font-weight: 800;
+}
+
+.markdown-editor-toolbar .markdown-editor-button.is-italic {
+  font-style: italic;
+}
+
+.markdown-editor-toolbar .markdown-editor-preview-toggle {
+  margin-inline-start: auto;
+}
+
+.markdown-editor-mount .cm-editor {
+  min-height: var(--markdown-editor-min-height, 18rem);
+  max-height: 75vh;
+  border: 1px solid var(--md-editor-border);
+  border-radius: 0 0 var(--pico-border-radius, 0.25rem) var(--pico-border-radius, 0.25rem);
+  background: var(--md-editor-bg);
+  color: var(--md-editor-fg);
+  font-size: 0.9rem;
+  direction: inherit;
+}
+
+.markdown-editor-mount .cm-editor.cm-focused {
+  outline: 2px solid var(--md-editor-focus);
+  outline-offset: 1px;
+}
+
+.markdown-editor-mount .cm-scroller {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  line-height: 1.6;
+}
+
+.markdown-editor-mount .cm-content {
+  padding-block: 0.4rem;
+  caret-color: var(--md-editor-fg);
+}
+
+.markdown-editor-mount .cm-line {
+  padding-inline: 0.35rem;
+}
+
+.markdown-editor-mount .cm-gutters {
+  border-inline-end: 1px solid var(--md-editor-border);
+  background: var(--md-editor-toolbar-bg);
+  color: var(--md-editor-muted);
+}
+
+.markdown-editor-mount .cm-activeLine {
+  background: var(--md-editor-active-line);
+}
+
+.markdown-editor-mount .cm-activeLineGutter {
+  background: var(--md-editor-hover-bg);
+  color: var(--md-editor-fg);
+}
+
+.markdown-editor-mount .cm-selectionBackground,
+.markdown-editor-mount .cm-focused .cm-selectionBackground {
+  background: var(--md-editor-focus);
+}
+
+.markdown-editor-mount .cm-cursor {
+  border-inline-start-color: var(--md-editor-fg);
+}
+
+.markdown-editor-preview {
+  min-height: var(--markdown-editor-min-height, 18rem);
+  max-height: 75vh;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--md-editor-border);
+  border-radius: 0 0 var(--pico-border-radius, 0.25rem) var(--pico-border-radius, 0.25rem);
+  background: var(--md-editor-bg);
+  color: var(--md-editor-fg);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.markdown-editor-preview-content > :first-child {
+  margin-block-start: 0;
+}
+
+.markdown-editor-preview-content > :last-child {
+  margin-block-end: 0;
+}
+
+.markdown-editor-preview-content h1,
+.markdown-editor-preview-content h2,
+.markdown-editor-preview-content h3,
+.markdown-editor-preview-content h4,
+.markdown-editor-preview-content h5,
+.markdown-editor-preview-content h6 {
+  margin-block: 1.1em 0.45em;
+  line-height: 1.25;
+}
+
+.markdown-editor-preview-content h1 {
+  font-size: 1.5rem;
+}
+
+.markdown-editor-preview-content h2 {
+  font-size: 1.3rem;
+}
+
+.markdown-editor-preview-content h3 {
+  font-size: 1.15rem;
+}
+
+.markdown-editor-preview-content p,
+.markdown-editor-preview-content ul,
+.markdown-editor-preview-content ol,
+.markdown-editor-preview-content blockquote,
+.markdown-editor-preview-content pre,
+.markdown-editor-preview-content table {
+  margin-block: 0 0.9em;
+}
+
+.markdown-editor-preview-content ul,
+.markdown-editor-preview-content ol {
+  padding-inline-start: 1.4rem;
+}
+
+.markdown-editor-preview-content blockquote {
+  padding-inline-start: 0.85rem;
+  border-inline-start: 3px solid var(--md-editor-accent);
+  color: var(--md-editor-muted);
+}
+
+.markdown-editor-preview-content code {
+  padding: 0.1em 0.3em;
+  border-radius: 0.2rem;
+  background: var(--md-editor-code-bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.88em;
+}
+
+.markdown-editor-preview-content pre {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--pico-border-radius, 0.25rem);
+  background: var(--md-editor-toolbar-bg);
+  overflow-x: auto;
+}
+
+.markdown-editor-preview-content pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.markdown-editor-preview-content table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.markdown-editor-preview-content th,
+.markdown-editor-preview-content td {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--md-editor-border);
+  text-align: start;
+}
+
+.markdown-editor-preview-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-editor-preview-content a {
+  color: var(--md-editor-accent);
+}

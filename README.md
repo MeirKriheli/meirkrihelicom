@@ -42,6 +42,18 @@ cargo install cargo-watch
 LAHAK_SETTINGS=config/dev.toml cargo watch -x 'run -- run-server'
 ```
 
+The admin Markdown editor (CodeMirror 6) is bundled from
+`frontend/admin/markdown-editor.js` into `assets/js/admin-markdown-editor.js`.
+If you change the frontend source, rebuild the embedded asset with:
+
+```shell
+npm install
+npm run build
+```
+
+Node.js is only needed for that asset build; the server does not require it at
+runtime.
+
 Create an admin account (staff + superuser) non-interactively or via a TTY:
 
 ```shell

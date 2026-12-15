@@ -1,5 +1,8 @@
 use lahak::admin::admin::errors::AdminError;
-use lahak::admin::admin::list::{AdminListConfig, ListPage, ListQuery};
+use lahak::admin::admin::list::{
+    apply_date_filter, AdminFilterChoice, AdminListConfig, AdminListFilter, DateBucket,
+    DateHierarchyOptions, DateSelection, ListPage, ListQuery,
+};
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
 use lahak::core::forms::{Choices, DateInput, FormErrors, SelectMultiple, TextInput, Textarea};
@@ -14,6 +17,7 @@ use super::common::{
     apply_search, db_error, format_date_input, order_by, parse_date, parse_id, tag_choices,
     today_input,
 };
+use super::widgets::MarkdownEditor;
 use crate::apps::site::import::slugify;
 use crate::apps::site::markdown::{render_markdown, render_summary};
 
@@ -22,35 +26,38 @@ const POST_META: AdminMeta = AdminMeta::new(
     "Post",
     "Posts",
     "Content",
-    &[
-        "Title (Hebrew)",
-        "Title (English)",
-        "Slug",
-        "Published",
-        "Tags",
-    ],
+    &["title_he", "title_en", "slug", "is_draft", "published", "tags"],
 );
 
 const POST_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(25)
-    .sortable(&[
-        "Title (Hebrew)",
-        "Title (English)",
-        "Slug",
-        "Published",
-    ])
-    .default_ordering(&["-Published"])
-    .search(&["Title (Hebrew)", "Title (English)", "Slug"]);
+    .sortable(&["title_he", "title_en", "slug", "published"])
+    .default_ordering(&["-published"])
+    .filters(&[AdminListFilter::choices(
+        "status",
+        &[
+            AdminFilterChoice::new("draft", "status-draft"),
+            AdminFilterChoice::new("published", "status-published"),
+        ],
+    )
+    .title("status")])
+    .date_hierarchy("published_date")
+    .search(&["title_he", "title_en", "slug"]);
 
 const POST_FIELDSETS: &[AdminFieldset] = &[
-    AdminFieldset::new(Some("Post details")).fields(&["slug", "published_date", "tag_ids"]),
-    AdminFieldset::new(Some("Hebrew")).fields(&[
+    AdminFieldset::new(Some("post-details")).fields(&[
+        "slug",
+        "published_date",
+        "is_draft",
+        "tag_ids",
+    ]),
+    AdminFieldset::new(Some("hebrew")).fields(&[
         "title_he",
         "summary_he",
         "body_he",
         "toc_he",
     ]),
-    AdminFieldset::new(Some("English")).fields(&[
+    AdminFieldset::new(Some("english")).fields(&[
         "title_en",
         "summary_en",
         "body_en",
@@ -66,18 +73,21 @@ pub struct PostAdmin;
 pub struct PostForm {
     pub authentication_token: String,
 
-    #[widget(label = "Slug")]
+    #[widget(label = "slug")]
     #[validate(length(min = 1, max = 200))]
     pub slug: String,
 
-    #[widget(DateInput::new(), label = "Published date")]
+    #[widget(DateInput::new(), label = "published-date")]
     #[validate(length(min = 10, max = 10))]
     pub published_date: String,
+
+    #[widget(label = "is-draft")]
+    pub is_draft: bool,
 
     #[widget(
         SelectMultiple::new(),
         options = "tag_options",
-        label = "Tags",
+        label = "tags",
         required = false
     )]
     pub tag_ids: Vec<String>,
@@ -86,7 +96,7 @@ pub struct PostForm {
 
     #[widget(
         TextInput::new().attr("dir", "rtl").attr("lang", "he"),
-        label = "Title (Hebrew)"
+        label = "title-he"
     )]
     #[validate(length(min = 1, max = 500))]
     pub title_he: String,
@@ -96,27 +106,27 @@ pub struct PostForm {
             .rows(3)
             .attr("dir", "rtl")
             .attr("lang", "he"),
-        label = "Summary (Hebrew)",
+        label = "summary-he",
         required = false
     )]
     pub summary_he: String,
 
     #[widget(
-        Textarea::new()
+        MarkdownEditor::new()
             .rows(18)
             .attr("dir", "rtl")
             .attr("lang", "he"),
-        label = "Body Markdown (Hebrew)"
+        label = "body-markdown-he"
     )]
     #[validate(length(min = 1))]
     pub body_he: String,
 
-    #[widget(label = "Show table of contents (Hebrew)")]
+    #[widget(label = "show-toc-he")]
     pub toc_he: bool,
 
     #[widget(
         TextInput::new().attr("dir", "ltr").attr("lang", "en"),
-        label = "Title (English)"
+        label = "title-en"
     )]
     #[validate(length(min = 1, max = 500))]
     pub title_en: String,
@@ -126,26 +136,43 @@ pub struct PostForm {
             .rows(3)
             .attr("dir", "ltr")
             .attr("lang", "en"),
-        label = "Summary (English)",
+        label = "summary-en",
         required = false
     )]
     pub summary_en: String,
 
     #[widget(
-        Textarea::new()
+        MarkdownEditor::new()
             .rows(18)
             .attr("dir", "ltr")
             .attr("lang", "en"),
-        label = "Body Markdown (English)"
+        label = "body-markdown-en"
     )]
     #[validate(length(min = 1))]
     pub body_en: String,
 
-    #[widget(label = "Show table of contents (English)")]
+    #[widget(label = "show-toc-en")]
     pub toc_en: bool,
 
     #[serde(skip)]
     pub _form_errors: Option<FormErrors>,
+}
+
+fn apply_status_filter(
+    builder: &mut sqlx::QueryBuilder<Postgres>,
+    status: Option<&str>,
+) -> Result<(), AdminError> {
+    match status {
+        Some("draft") => {
+            builder.push(" AND p.is_draft = ").push_bind(true);
+        }
+        Some("published") => {
+            builder.push(" AND p.is_draft = ").push_bind(false);
+        }
+        None => {}
+        Some(_) => return Err(AdminError::bad_request("invalid status filter value")),
+    }
+    Ok(())
 }
 
 struct RenderedPostTranslation {
@@ -231,24 +258,27 @@ impl AdminForm for PostForm {
                         WHEN published_date = $2 THEN published_at
                         ELSE ($2::date + time '12:00') AT TIME ZONE 'Asia/Jerusalem'
                      END,
+                     is_draft = $4,
                      updated_at = now()
                  WHERE id = $3",
             )
             .bind(&slug)
             .bind(date)
             .bind(post_id)
+            .bind(self.is_draft)
             .execute(&mut *tx)
             .await
             .map_err(db_error)?;
             (post_id, false)
         } else {
             let post_id: i64 = sqlx::query_scalar(
-                "INSERT INTO posts (slug, published_date, published_at)
-                 VALUES ($1, $2, ($2::date + time '12:00') AT TIME ZONE 'Asia/Jerusalem')
+                "INSERT INTO posts (slug, published_date, published_at, is_draft)
+                 VALUES ($1, $2, ($2::date + time '12:00') AT TIME ZONE 'Asia/Jerusalem', $3)
                  RETURNING id",
             )
             .bind(&slug)
             .bind(date)
+            .bind(self.is_draft)
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
@@ -352,19 +382,33 @@ impl AdminCrudModule for PostAdmin {
             query.search.as_deref(),
             &["p.slug", "pt_he.title", "pt_en.title"],
         );
+        apply_date_filter(&mut count_builder, "p.published_date", query.date.as_ref())?;
+        apply_status_filter(&mut count_builder, query.filter("status"))?;
         let total: i64 = count_builder
             .build_query_scalar()
             .fetch_one(&state.db_pool)
             .await
             .map_err(db_error)?;
         let total = usize::try_from(total).unwrap_or(usize::MAX);
+        let full_total = if query.date.is_some()
+            || query.search.is_some()
+            || query.filter("status").is_some()
+        {
+            let full_total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts")
+                .fetch_one(&state.db_pool)
+                .await
+                .map_err(db_error)?;
+            usize::try_from(full_total).unwrap_or(usize::MAX)
+        } else {
+            total
+        };
         let offset = query.offset().min(total);
         if offset >= total {
-            return Ok(ListPage::new(Vec::new(), total));
+            return Ok(ListPage::new(Vec::new(), total).with_full_total(full_total));
         }
 
         let mut builder = sqlx::QueryBuilder::<Postgres>::new(
-            "SELECT p.id, p.slug, p.published_date,
+            "SELECT p.id, p.slug, p.published_date, p.is_draft,
                     COALESCE(pt_he.title, ''), COALESCE(pt_en.title, ''),
                     COALESCE((
                         SELECT string_agg(t.name, ', ' ORDER BY t.name)
@@ -381,13 +425,15 @@ impl AdminCrudModule for PostAdmin {
             query.search.as_deref(),
             &["p.slug", "pt_he.title", "pt_en.title"],
         );
+        apply_date_filter(&mut builder, "p.published_date", query.date.as_ref())?;
+        apply_status_filter(&mut builder, query.filter("status"))?;
         builder.push(" ORDER BY ").push(order_by(
             &query.ordering,
             &[
-                ("Title (Hebrew)", "pt_he.title"),
-                ("Title (English)", "pt_en.title"),
-                ("Slug", "p.slug"),
-                ("Published", "p.published_date"),
+                ("title_he", "pt_he.title"),
+                ("title_en", "pt_en.title"),
+                ("slug", "p.slug"),
+                ("published", "p.published_date"),
             ],
             "p.id",
         ));
@@ -397,30 +443,127 @@ impl AdminCrudModule for PostAdmin {
             .push(" OFFSET ")
             .push_bind(i64::try_from(offset).unwrap_or(i64::MAX));
 
-        let rows: Vec<(i64, String, Date, String, String, String)> = builder
+        let rows: Vec<(i64, String, Date, bool, String, String, String)> = builder
             .build_query_as()
             .fetch_all(&state.db_pool)
             .await
             .map_err(db_error)?;
         let rows = rows
             .into_iter()
-            .map(|(id, slug, date, title_he, title_en, tags)| {
+            .map(|(id, slug, date, is_draft, title_he, title_en, tags)| {
                 serde_json::json!({
                     "id": id.to_string(),
-                    "Title (Hebrew)": title_he,
-                    "Title (English)": title_en,
-                    "Slug": slug,
-                    "Published": format_date_input(date),
-                    "Tags": tags,
+                    "title_he": title_he,
+                    "title_en": title_en,
+                    "slug": slug,
+                    "is_draft": is_draft,
+                    "published": format_date_input(date),
+                    "tags": tags,
                 })
             })
             .collect();
-        Ok(ListPage::new(rows, total))
+        Ok(ListPage::new(rows, total).with_full_total(full_total))
+    }
+
+    async fn get_date_hierarchy(
+        state: &AppState,
+        field: &'static str,
+        selection: Option<&DateSelection>,
+        _request: &axum::http::request::Parts,
+    ) -> Result<DateHierarchyOptions, AdminError> {
+        if field != "published_date" {
+            return Ok(DateHierarchyOptions::default());
+        }
+
+        let year_rows: Vec<(i32, i64)> = sqlx::query_as(
+            "SELECT EXTRACT(YEAR FROM published_date)::int, COUNT(*)::bigint
+             FROM posts
+             GROUP BY 1
+             ORDER BY 1 DESC",
+        )
+        .fetch_all(&state.db_pool)
+        .await
+        .map_err(db_error)?;
+        let mut options = DateHierarchyOptions {
+            years: year_rows
+                .into_iter()
+                .map(|(year, count)| {
+                    DateBucket::new(DateSelection::year(year), format!("{year:04}"))
+                        .with_count(usize::try_from(count).unwrap_or(usize::MAX))
+                })
+                .collect(),
+            ..DateHierarchyOptions::default()
+        };
+
+        let Some(selection) = selection else {
+            return Ok(options);
+        };
+
+        let (year_start, year_end) = DateSelection::year(selection.year).bounds()?;
+        let month_rows: Vec<(i32, i64)> = sqlx::query_as(
+            "SELECT EXTRACT(MONTH FROM published_date)::int, COUNT(*)::bigint
+             FROM posts
+             WHERE published_date >= $1 AND published_date < $2
+             GROUP BY 1
+             ORDER BY 1",
+        )
+        .bind(year_start)
+        .bind(year_end)
+        .fetch_all(&state.db_pool)
+        .await
+        .map_err(db_error)?;
+        let mut months = Vec::with_capacity(month_rows.len());
+        for (month, count) in month_rows {
+            let month = u8::try_from(month)
+                .map_err(|_| AdminError::internal("invalid month in date hierarchy"))?;
+            months.push(
+                DateBucket::new(
+                    DateSelection::month(selection.year, month),
+                    format!("{month:02}"),
+                )
+                .with_count(usize::try_from(count).unwrap_or(usize::MAX)),
+            );
+        }
+        options.months = months;
+
+        let Some(month) = selection.month else {
+            return Ok(options);
+        };
+
+        let (month_start, month_end) = DateSelection::month(selection.year, month).bounds()?;
+        let day_rows: Vec<(i32, i64)> = sqlx::query_as(
+            "SELECT EXTRACT(DAY FROM published_date)::int, COUNT(*)::bigint
+             FROM posts
+             WHERE published_date >= $1 AND published_date < $2
+             GROUP BY 1
+             ORDER BY 1",
+        )
+        .bind(month_start)
+        .bind(month_end)
+        .fetch_all(&state.db_pool)
+        .await
+        .map_err(db_error)?;
+        let mut days = Vec::with_capacity(day_rows.len());
+        for (day, count) in day_rows {
+            let day = u8::try_from(day)
+                .map_err(|_| AdminError::internal("invalid day in date hierarchy"))?;
+            days.push(
+                DateBucket::new(
+                    DateSelection::day(selection.year, month, day),
+                    format!("{day:02}"),
+                )
+                .with_count(usize::try_from(count).unwrap_or(usize::MAX)),
+            );
+        }
+        options.days = days;
+
+        Ok(options)
     }
 
     async fn get_add_form(state: &AppState) -> Result<Option<Self::AddForm>, AdminError> {
         Ok(Some(PostForm {
             published_date: today_input(),
+            is_draft: true,
             tag_options: tag_choices(state).await?,
             ..PostForm::default()
         }))
@@ -431,13 +574,13 @@ impl AdminCrudModule for PostAdmin {
         id: &str,
     ) -> Result<Option<Self::EditForm>, AdminError> {
         let post_id = parse_id(id)?;
-        let post: Option<(String, Date)> =
-            sqlx::query_as("SELECT slug, published_date FROM posts WHERE id = $1")
+        let post: Option<(String, Date, bool)> =
+            sqlx::query_as("SELECT slug, published_date, is_draft FROM posts WHERE id = $1")
                 .bind(post_id)
                 .fetch_optional(&state.db_pool)
                 .await
                 .map_err(db_error)?;
-        let Some((slug, published_date)) = post else {
+        let Some((slug, published_date, is_draft)) = post else {
             return Err(AdminError::NotFound);
         };
 
@@ -460,6 +603,7 @@ impl AdminCrudModule for PostAdmin {
         let mut form = PostForm {
             slug,
             published_date: format_date_input(published_date),
+            is_draft,
             tag_ids: tag_ids
                 .into_iter()
                 .map(|(id,)| id.to_string())

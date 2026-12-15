@@ -1,0 +1,23 @@
+{
+  "name": "meirkrihelicom-assets",
+  "private": true,
+  "description": "Frontend asset build for meirkriheli.com",
+  "scripts": {
+    "build": "npm run build:admin-editor",
+    "build:admin-editor": "esbuild frontend/admin/markdown-editor.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --banner:js=\"/*! Bundled third-party libraries: CodeMirror 6, Lezer, marked, DOMPurify. See THIRD-PARTY-NOTICES.md for license details. */\" --outfile=assets/js/admin-markdown-editor.js"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@lezer/highlight": "1.2.5",
+    "dompurify": "3.5.1",
+    "marked": "18.4.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
