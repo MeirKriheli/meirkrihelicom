@@ -34,6 +34,14 @@ LAHAK_SETTINGS=config/dev.toml cargo run -- run-server
 
 Open <http://127.0.0.1:8000/>.
 
+For development with automatic rebuild/restart on file and template changes,
+install [`cargo-watch`](https://crates.io/crates/cargo-watch) and run:
+
+```shell
+cargo install cargo-watch
+LAHAK_SETTINGS=config/dev.toml cargo watch -x 'run -- run-server'
+```
+
 Create an admin account (staff + superuser) non-interactively or via a TTY:
 
 ```shell
