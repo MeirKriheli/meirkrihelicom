@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS page_translations;
+DROP TABLE IF EXISTS pages;
+DROP TABLE IF EXISTS post_tags;
+DROP TABLE IF EXISTS tags;
+DROP TABLE IF EXISTS post_translations;
+DROP TABLE IF EXISTS posts;
