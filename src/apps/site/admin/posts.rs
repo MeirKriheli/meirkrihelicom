@@ -2,7 +2,7 @@ use lahak::admin::admin::errors::AdminError;
 use lahak::admin::admin::list::{AdminListConfig, ListPage, ListQuery};
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
-use lahak::core::forms::{Choices, DateInput, FormErrors, SelectMultiple, Textarea};
+use lahak::core::forms::{Choices, DateInput, FormErrors, SelectMultiple, TextInput, Textarea};
 use lahak::core::state::AppState;
 use lahak::{CsrfProtected, LahakForm};
 use serde::Deserialize;
@@ -84,36 +84,60 @@ pub struct PostForm {
 
     pub tag_options: Choices,
 
-    #[widget(label = "Title (Hebrew)")]
+    #[widget(
+        TextInput::new().attr("dir", "rtl").attr("lang", "he"),
+        label = "Title (Hebrew)"
+    )]
     #[validate(length(min = 1, max = 500))]
     pub title_he: String,
 
     #[widget(
-        Textarea::new().rows(3),
+        Textarea::new()
+            .rows(3)
+            .attr("dir", "rtl")
+            .attr("lang", "he"),
         label = "Summary (Hebrew)",
         required = false
     )]
     pub summary_he: String,
 
-    #[widget(Textarea::new().rows(18), label = "Body Markdown (Hebrew)")]
+    #[widget(
+        Textarea::new()
+            .rows(18)
+            .attr("dir", "rtl")
+            .attr("lang", "he"),
+        label = "Body Markdown (Hebrew)"
+    )]
     #[validate(length(min = 1))]
     pub body_he: String,
 
     #[widget(label = "Show table of contents (Hebrew)")]
     pub toc_he: bool,
 
-    #[widget(label = "Title (English)")]
+    #[widget(
+        TextInput::new().attr("dir", "ltr").attr("lang", "en"),
+        label = "Title (English)"
+    )]
     #[validate(length(min = 1, max = 500))]
     pub title_en: String,
 
     #[widget(
-        Textarea::new().rows(3),
+        Textarea::new()
+            .rows(3)
+            .attr("dir", "ltr")
+            .attr("lang", "en"),
         label = "Summary (English)",
         required = false
     )]
     pub summary_en: String,
 
-    #[widget(Textarea::new().rows(18), label = "Body Markdown (English)")]
+    #[widget(
+        Textarea::new()
+            .rows(18)
+            .attr("dir", "ltr")
+            .attr("lang", "en"),
+        label = "Body Markdown (English)"
+    )]
     #[validate(length(min = 1))]
     pub body_en: String,
 

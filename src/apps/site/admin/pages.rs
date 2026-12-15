@@ -85,37 +85,55 @@ pub struct PageForm {
     #[widget(label = "Show in menu")]
     pub show_in_menu: bool,
 
-    #[widget(label = "Title (Hebrew)")]
+    #[widget(
+        TextInput::new().attr("dir", "rtl").attr("lang", "he"),
+        label = "Title (Hebrew)"
+    )]
     #[validate(length(min = 1, max = 500))]
     pub title_he: String,
 
     #[widget(
-        Textarea::new().rows(3),
+        Textarea::new()
+            .rows(3)
+            .attr("dir", "rtl")
+            .attr("lang", "he"),
         label = "Description (Hebrew)",
         required = false
     )]
     pub description_he: String,
 
     #[widget(
-        Textarea::new().rows(18),
+        Textarea::new()
+            .rows(18)
+            .attr("dir", "rtl")
+            .attr("lang", "he"),
         label = "Body (Hebrew)",
         required = false
     )]
     pub body_he: String,
 
-    #[widget(label = "Title (English)")]
+    #[widget(
+        TextInput::new().attr("dir", "ltr").attr("lang", "en"),
+        label = "Title (English)"
+    )]
     #[validate(length(min = 1, max = 500))]
     pub title_en: String,
 
     #[widget(
-        Textarea::new().rows(3),
+        Textarea::new()
+            .rows(3)
+            .attr("dir", "ltr")
+            .attr("lang", "en"),
         label = "Description (English)",
         required = false
     )]
     pub description_en: String,
 
     #[widget(
-        Textarea::new().rows(18),
+        Textarea::new()
+            .rows(18)
+            .attr("dir", "ltr")
+            .attr("lang", "en"),
         label = "Body (English)",
         required = false
     )]
