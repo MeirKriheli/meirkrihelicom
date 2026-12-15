@@ -72,7 +72,7 @@
           <li><a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
           {% endfor %}
         </ul>
-        <ul class="site-languages">
+        <ul class="site-languages" aria-label="{{ chrome.labels.site_controls }}">
           {% for language in chrome.languages %}
           <li><a href="{{ language.url }}" hreflang="{{ language.code }}" lang="{{ language.code }}">{{ language.name }}</a></li>
           {% endfor %}

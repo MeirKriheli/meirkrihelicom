@@ -23,6 +23,7 @@ share-on-linkedin = Share on LinkedIn
 comments = Comments
 opens-new-tab = (opens in a new tab)
 page-number = Page {$number}
+site-controls = Language and display
 
 # Admin content labels
 Content = Content

@@ -764,7 +764,7 @@ pub fn convert_markdown(source: &str, language: &str, references: &HashMap<Strin
             let src = attrs.get("src").cloned().unwrap_or_default();
             let escaped_title = escape_html_text(&title);
             format!(
-                "<figure><img src=\"{}\" alt=\"{}\"><figcaption><h4>{}</h4></figcaption></figure>",
+                "<figure><img src=\"{}\" alt=\"{}\"><figcaption>{}</figcaption></figure>",
                 escape_html_text(&src),
                 escaped_title,
                 escaped_title
@@ -837,7 +837,7 @@ pub fn convert_talks_html(
                 format!("{alt_prefix} {title}")
             };
             format!(
-                "<div class=\"talk-card\"><h2 id=\"{}\"><a href=\"{}\">{}</a></h2><a href=\"{}\"><img src=\"{}\" alt=\"{}\"></a><p>{}</p><p><a href=\"{}\" aria-label=\"{}: {}\">{}</a></p></div>",
+                "<div class=\"talk-card\"><h2 id=\"{}\"><a href=\"{}\">{}</a></h2><a href=\"{}\" tabindex=\"-1\" aria-hidden=\"true\"><img src=\"{}\" alt=\"{}\"></a><p>{}</p><p><a href=\"{}\" aria-label=\"{}: {}\">{}</a></p></div>",
                 escape_html_text(&name),
                 escape_html_text(&url),
                 escape_html_text(&title),
@@ -905,7 +905,8 @@ mod tests {
             &refs(),
         );
         assert!(figure.contains("<img src=\"/img/a.jpg\" alt=\"A &amp; B\">"));
-        assert!(figure.contains("<h4>A &amp; B</h4>"));
+        assert!(figure.contains("<figcaption>A &amp; B</figcaption>"));
+        assert!(!figure.contains("<h4>"));
 
         let youtube = convert_markdown("{{< youtube bgV39DlmZ2U >}}", "en", &refs());
         assert!(youtube.contains("https://www.youtube.com/embed/bgV39DlmZ2U"));
@@ -919,6 +920,7 @@ mod tests {
         .unwrap();
         assert!(html.contains("class=\"talk-card\""));
         assert!(html.contains("id=\"x\""));
+        assert!(html.contains("tabindex=\"-1\" aria-hidden=\"true\""));
     }
 
     #[test]

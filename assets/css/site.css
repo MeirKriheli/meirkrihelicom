@@ -56,7 +56,7 @@
   --site-muted: #526870;
   --site-accent: #b84312;
   --site-accent-hover: #b52a27;
-  --site-focus: rgba(203, 75, 22, 0.25);
+  --site-focus: rgba(184, 67, 18, 0.65);
   --site-underline: rgba(203, 75, 22, 0.5);
   --site-surface: var(--base3-lighten);
   --site-border: rgba(88, 110, 117, 0.22);
@@ -101,7 +101,7 @@
     --site-muted: #8f9e9e;
     --site-accent: #f97b2f;
     --site-accent-hover: #fd9a4b;
-    --site-focus: rgba(249, 123, 47, 0.3);
+    --site-focus: rgba(249, 123, 47, 0.65);
     --site-underline: rgba(249, 123, 47, 0.5);
     --site-surface: var(--base02);
     --site-border: rgba(147, 161, 161, 0.22);
@@ -125,7 +125,7 @@
   --site-muted: #8f9e9e;
   --site-accent: #f97b2f;
   --site-accent-hover: #fd9a4b;
-  --site-focus: rgba(249, 123, 47, 0.3);
+  --site-focus: rgba(249, 123, 47, 0.65);
   --site-underline: rgba(249, 123, 47, 0.5);
   --site-surface: var(--base02);
   --site-border: rgba(147, 161, 161, 0.22);
@@ -551,10 +551,16 @@ html[dir="rtl"] figure img {
   box-shadow: -4px 4px 8px rgba(0, 0, 0, 0.25);
 }
 
-figcaption h4 {
+figcaption {
   margin-top: 0.5rem;
   font-weight: normal;
   font-size: 1rem;
+}
+
+figcaption h4 {
+  margin: 0;
+  font-weight: inherit;
+  font-size: inherit;
 }
 
 .post-body ul:has(img) {

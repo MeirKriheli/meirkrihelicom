@@ -23,6 +23,7 @@ share-on-linkedin = שיתוף ב-LinkedIn
 comments = תגובות
 opens-new-tab = (נפתח בכרטיסייה חדשה)
 page-number = עמוד {$number}
+site-controls = שפה ותצוגה
 
 # Admin content labels
 Content = תוכן
