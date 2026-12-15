@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="post-list">
+  {% for post in posts %}
+  <article class="post-card">
+    <time datetime="{{ post.iso_date }}">{{ post.date_display }}</time>
+    <h2><a href="{{ post.url }}">{{ post.title }}</a></h2>
+    <div class="summary">{{ post.summary_html|safe }}</div>
+  </article>
+  {% endfor %}
+</section>
+
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="{{ chrome.labels.pagination }}">
+  {% if let Some(url) = prev_url %}
+  <a href="{{ url }}" rel="prev">&laquo; {{ chrome.labels.previous_page }}</a>
+  {% endif %}
+  {% for page in pages %}
+  {% if page.current %}
+  <span class="current" aria-current="page">{{ page.label }}</span>
+  {% else %}
+  <a href="{{ page.url }}">{{ page.label }}</a>
+  {% endif %}
+  {% endfor %}
+  {% if let Some(url) = next_url %}
+  <a href="{{ url }}" rel="next">{{ chrome.labels.next_page }} &raquo;</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+language-en = English
+language-he = עברית
+read-more = קראו עוד
+more = עוד
+recent-title = לאחרונה ב{$title}
+all-posts = כל ה{$title}
+translations = תרגומים
+image-credits = קרדיטים לתמונות
+tag-intro = כאן תמצאו את העמודים אשר משתמשים בטאקסונומיה “{$name}”
+comments-noscript = יש להפעיל JavaScript כדי לצפות בתגובות.
+pagination = עימוד
+previous-page = הקודם
+next-page = הבא
+home = בית

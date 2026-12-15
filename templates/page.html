@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="page">
+  {% if head.hero_image.is_none() %}
+  <header class="page-header">
+    <h1>{{ page.title }}</h1>
+  </header>
+  {% endif %}
+  <div class="page-body">
+    {{ page.body_html|safe }}
+  </div>
+</article>
+{% endblock %}

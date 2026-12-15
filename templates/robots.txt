@@ -1,0 +1,6 @@
+{% if allow %}User-agent: *
+Allow: /
+Sitemap: {{ sitemap_url }}
+{% else %}User-agent: *
+Disallow: /
+{% endif %}

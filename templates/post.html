@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="post">
+  <header class="post-header">
+    <h1>{{ title }}</h1>
+    <p class="post-meta">
+      <time datetime="{{ iso_date }}">{{ date_display }}</time>
+      <span class="share-links">
+        <a href="{{ share_twitter_url }}" rel="noopener noreferrer">Twitter</a>
+        <a href="{{ share_linkedin_url }}" rel="noopener noreferrer">LinkedIn</a>
+      </span>
+    </p>
+  </header>
+
+  {% if let Some(toc) = toc_html %}
+  <aside class="toc-box">{{ toc|safe }}</aside>
+  {% endif %}
+
+  <div class="post-body">
+    {{ body_html|safe }}
+  </div>
+
+  <footer class="post-footer">
+    {% if !tags.is_empty() %}
+    <ul class="tag-pills">
+      {% for tag in tags %}
+      <li><a href="{{ tag.url }}">{{ tag.name }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% if !translation_links.is_empty() %}
+    <section class="translations">
+      <h2>{{ chrome.labels.translations }}</h2>
+      <ul>
+        {% for translation in translation_links %}
+        <li>
+          <a href="{{ translation.url }}" hreflang="{{ translation.language }}">{{ translation.name }}: <span dir="{{ translation.direction }}">{{ translation.title }}</span></a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="comments">
+      <div id="disqus_thread"></div>
+      <noscript>{{ chrome.labels.comments_noscript }}</noscript>
+      <script src="/static/site/js/disqus.js" data-shortname="{{ disqus_shortname }}" data-language="{{ meta.language }}" defer></script>
+    </section>
+  </footer>
+</article>
+{% endblock %}

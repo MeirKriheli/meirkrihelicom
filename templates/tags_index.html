@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if !body_html.is_empty() %}
+<div class="page-body">{{ body_html|safe }}</div>
+{% endif %}
+<ul class="tag-cloud">
+  {% for tag in tags %}
+  <li><a class="tag-pill tag-size-{{ tag.size_bucket }}" href="{{ tag.url }}">{{ tag.name }}<sup>{{ tag.count }}</sup></a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

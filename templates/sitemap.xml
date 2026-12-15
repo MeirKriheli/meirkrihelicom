@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  {% for url in urls %}
+  <url>
+    <loc>{{ url.loc }}</loc>
+    {% if let Some(lastmod) = url.lastmod %}
+    <lastmod>{{ lastmod }}</lastmod>
+    {% endif %}
+    {% for alternate in url.alternates %}
+    <xhtml:link rel="alternate" hreflang="{{ alternate.hreflang }}" href="{{ alternate.href }}"/>
+    {% endfor %}
+  </url>
+  {% endfor %}
+</urlset>

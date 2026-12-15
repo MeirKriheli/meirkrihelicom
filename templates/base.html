@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="{{ meta.language }}" dir="{{ meta.direction }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ head.title }}</title>
+  <meta name="description" content="{{ head.description }}">
+  <link rel="canonical" href="{{ head.canonical_url }}">
+  {% for alternate in head.alternates %}
+  <link rel="alternate" hreflang="{{ alternate.hreflang }}" href="{{ alternate.url }}">
+  {% endfor %}
+  <link rel="alternate" type="application/rss+xml" title="{{ chrome.site_name }}" href="{{ head.rss_url }}">
+  <meta property="og:url" content="{{ head.canonical_url }}">
+  <meta property="og:site_name" content="{{ chrome.site_name }}">
+  <meta property="og:title" content="{{ head.title }}">
+  <meta property="og:description" content="{{ head.description }}">
+  <meta property="og:locale" content="{{ meta.language }}">
+  <meta property="og:type" content="{{ head.og_type }}">
+  {% if let Some(published) = head.published_time %}
+  <meta property="article:published_time" content="{{ published }}">
+  {% endif %}
+  {% if let Some(modified) = head.modified_time %}
+  <meta property="article:modified_time" content="{{ modified }}">
+  {% endif %}
+  {% if !head.keywords.is_empty() %}
+  <meta name="keywords" content="{{ head.keywords }}">
+  {% endif %}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ head.title }}">
+  <meta name="twitter:description" content="{{ head.description }}">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/css/pico.min.css">
+  <link rel="stylesheet" href="/static/site/css/site.css">
+  <link rel="stylesheet" href="/static/site/css/syntax.css">
+</head>
+<body class="solarized">
+  <header class="site-header{% if head.hero_image.is_some() %} has-hero{% endif %}">
+    {% if let Some(image) = head.hero_image %}
+    <img class="hero-background" src="{{ image }}" alt="">
+    {% endif %}
+    <div class="site-header-content">
+      <nav class="container" aria-label="Main navigation">
+        <ul>
+          <li><strong><a class="site-title" href="{{ chrome.home_url }}">{{ chrome.site_name }}</a></strong></li>
+        </ul>
+        <ul class="site-nav">
+          {% for item in chrome.nav %}
+          <li><a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+          {% endfor %}
+        </ul>
+        <ul class="site-languages">
+          {% for language in chrome.languages %}
+          <li><a href="{{ language.url }}" hreflang="{{ language.code }}" lang="{{ language.code }}">{{ language.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% if head.hero_image.is_some() %}
+      <div class="container hero-content">
+        {% if let Some(title) = head.hero_title %}
+        <h1>{{ title }}</h1>
+        {% endif %}
+        {% if let Some(description) = head.hero_description %}
+        <p>{{ description }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <a href="{{ chrome.home_url }}">&copy; {{ chrome.current_year }} {{ chrome.site_name }}</a>
+        <a rel="license" href="https://creativecommons.org/licenses/by-sa/3.0/"><img src="/img/cc-by-sa.svg" alt="CC BY-SA 3.0" width="88" height="31"></a>
+        <a href="{{ chrome.credits_url }}">{{ chrome.labels.image_credits }}</a>
+      </div>
+      <div class="footer-socials">
+        <a href="https://twitter.com/mkriheli" rel="me noopener noreferrer">Twitter</a>
+        <a href="https://github.com/MeirKriheli" rel="me noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/meirkriheli" rel="me noopener noreferrer">LinkedIn</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

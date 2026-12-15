@@ -1,0 +1,14 @@
+language-en = English
+language-he = עברית
+read-more = read more
+more = More
+recent-title = Recent {$title}
+all-posts = All {$title}
+translations = Translations
+image-credits = Image Credits
+tag-intro = Below you will find pages that utilize the taxonomy term “{$name}”
+comments-noscript = Please enable JavaScript to view the comments.
+pagination = Pagination
+previous-page = Previous
+next-page = Next
+home = Home

@@ -1,23 +1,99 @@
 //! Main website application.
 
 pub mod cli;
+pub mod content;
+pub mod i18n;
 pub mod import;
 pub mod markdown;
 pub mod migrations;
 mod routes;
 
-use axum::{http::StatusCode, routing::get, Router};
+use std::path::{Path, PathBuf};
+
+use axum::http::StatusCode;
+use axum::routing::get;
+use axum::Router;
 use lahak::core::app::AppRegistration;
+use lahak::core::state::AppState;
+use lahak::core::urls::RouteManifest;
+use tower_http::services::{ServeDir, ServeFile};
+
+/// Embedded site CSS/JS assets served under `/static/site/`.
+#[derive(rust_embed::RustEmbed, Clone)]
+#[folder = "assets/"]
+pub struct SiteAssets;
+
+fn static_root() -> PathBuf {
+    std::env::var("SITE_STATIC_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("static"))
+}
+
+fn static_media_router(root: &Path) -> Router<AppState> {
+    Router::new()
+        .nest_service("/img", ServeDir::new(root.join("img")))
+        .nest_service("/font", ServeDir::new(root.join("font")))
+        .route_service("/talks/{*path}", ServeDir::new(root))
+        .route_service(
+            "/favicon.ico",
+            ServeFile::new(root.join("favicon.ico")),
+        )
+}
 
 /// Register the website application.
 pub fn register() -> AppRegistration {
-    AppRegistration::new(
-        "site",
-        "",
-        Router::new()
-            .route("/", get(routes::index))
-            .route("/health-check", get(StatusCode::OK)),
-    )
-    .with_migrations(migrations::SITE_MIGRATIONS)
-    .with_cli(cli::get_commands(), cli::SiteCliHandler)
+    let static_root = static_root();
+    let router = Router::<AppState>::new()
+        .route("/", get(routes::home))
+        .route("/posts/", get(routes::post_list))
+        .route("/posts/page/{page}/", get(routes::post_page))
+        .route("/{year}/{month}/{slug}/", get(routes::post_detail))
+        .route("/tags/", get(routes::tags_index))
+        .route("/tags/feed.rss", get(routes::tags_feed))
+        .route("/tags/{slug}/", get(routes::tag_detail))
+        .route("/tags/{slug}/feed.rss", get(routes::tag_feed))
+        .route("/talks/", get(routes::talks_page))
+        .route("/{slug}/", get(routes::page_detail))
+        .route("/feed.rss", get(routes::feed))
+        .route("/posts/feed.rss", get(routes::posts_feed))
+        .route("/sitemap.xml", get(routes::sitemap))
+        .route("/robots.txt", get(routes::robots))
+        .route("/blog.rss", get(routes::legacy_blog_rss))
+        .route("/tag.rss", get(routes::legacy_tag_rss))
+        .route("/health-check", get(health_check))
+        .merge(static_media_router(&static_root));
+
+    let manifest = RouteManifest::new()
+        .route("home", "/")
+        .route("post_list", "/posts/")
+        .route("post_page", "/posts/page/{page}/")
+        .route("post_detail", "/{year}/{month}/{slug}/")
+        .route("tags_index", "/tags/")
+        .route("tags_feed", "/tags/feed.rss")
+        .route("tag_detail", "/tags/{slug}/")
+        .route("tag_feed", "/tags/{slug}/feed.rss")
+        .route("talks", "/talks/")
+        .route("page_detail", "/{slug}/")
+        .route("feed", "/feed.rss")
+        .route("posts_feed", "/posts/feed.rss")
+        .route("sitemap", "/sitemap.xml")
+        .route("robots", "/robots.txt")
+        .route("legacy_blog_rss", "/blog.rss")
+        .route("legacy_tag_rss", "/tag.rss")
+        .unnamed("/health-check")
+        .unnamed("/img/{*path}")
+        .unnamed("/font/{*path}")
+        .unnamed("/talks/{*path}")
+        .unnamed("/favicon.ico");
+
+    AppRegistration::new("site", "", router)
+        .with_url_routes(manifest)
+        .with_migrations(migrations::SITE_MIGRATIONS)
+        .with_cli(cli::get_commands(), cli::SiteCliHandler)
+        .with_translations(&*i18n::LOCALES)
+        .with_static_assets::<SiteAssets>()
+}
+
+async fn health_check() -> StatusCode {
+    StatusCode::OK
 }

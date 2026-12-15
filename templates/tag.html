@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<p class="tag-intro">{{ intro }}</p>
+<section class="post-list">
+  {% for post in posts %}
+  <article class="post-card">
+    <time datetime="{{ post.iso_date }}">{{ post.date_display }}</time>
+    <h2><a href="{{ post.url }}">{{ post.title }}</a></h2>
+    <div class="summary">{{ post.summary_html|safe }}</div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

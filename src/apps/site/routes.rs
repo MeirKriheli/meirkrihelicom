@@ -1,16 +1,1015 @@
+use std::collections::{BTreeMap, HashMap};
+
 use askama::Template;
-use lahak::TemplateResponse;
+use axum::extract::{Path, State};
+use axum::http::{header, StatusCode};
+use axum::response::{IntoResponse, Response};
+use time::format_description::well_known::Rfc2822;
+use time::{Date, OffsetDateTime};
 
 use lahak::core::extractors::TemplateMeta;
+use lahak::core::state::AppState;
+use lahak::i18n_args;
+use lahak::TemplateResponse;
 
-/// Placeholder homepage template.
-#[derive(Template, TemplateResponse)]
-#[template(path = "index.html")]
-pub struct IndexTemplate {
-    meta: TemplateMeta,
+use super::content::{
+    build_alternates, build_chrome, count_posts, format_date, iso_date, iso_timestamp, load_feed_posts,
+    load_page, load_post_by_slug, load_post_cards, load_post_tags, load_post_translations,
+    load_tag_cloud, load_tag_page, localized_path, page_languages, post_logical_path, Chrome, PageHead,
+    PageRecord, PostCardView, TagCloudView,
+};
+use super::markdown::html_to_text;
+
+const POSTS_PER_PAGE: i64 = 9;
+const DISQUS_SHORTNAME: &str = "meirkriheli";
+
+enum SiteError {
+    NotFound,
+    Internal(String),
 }
 
+impl From<String> for SiteError {
+    fn from(value: String) -> Self {
+        Self::Internal(value)
+    }
+}
+
+fn site_result<T: IntoResponse>(result: Result<T, SiteError>) -> Response {
+    match result {
+        Ok(value) => value.into_response(),
+        Err(SiteError::NotFound) => (StatusCode::NOT_FOUND, "Not found").into_response(),
+        Err(SiteError::Internal(message)) => {
+            tracing::error!("site request failed: {message}");
+            (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error").into_response()
+        }
+    }
+}
+
+fn permanent_redirect(url: &str) -> Response {
+    Response::builder()
+        .status(StatusCode::MOVED_PERMANENTLY)
+        .header(header::LOCATION, url)
+        .body(axum::body::Body::empty())
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+fn language_key(language: &str) -> Option<&'static str> {
+    match language {
+        "he" => Some("he"),
+        "en" => Some("en"),
+        _ => None,
+    }
+}
+
+fn language_path_map(languages: &[String], logical_path: &str) -> HashMap<&'static str, String> {
+    let mut paths = HashMap::new();
+    for language in super::content::LANGUAGES {
+        if languages.iter().any(|value| value == language) {
+            paths.insert(language, logical_path.to_owned());
+        }
+    }
+    paths
+}
+
+fn base_url(state: &AppState) -> &str {
+    &state.settings.application.base_url
+}
+
+fn page_description(page: &PageRecord) -> String {
+    if !page.description.trim().is_empty() {
+        page.description.trim().to_owned()
+    } else {
+        html_to_text(&page.body_html)
+    }
+}
+
+fn page_url_for(language: &str, page: usize) -> String {
+    let logical = if page <= 1 {
+        "/posts/".to_owned()
+    } else {
+        format!("/posts/page/{page}/")
+    };
+    localized_path(language, &logical)
+}
+
+fn encode_component(value: &str) -> String {
+    let mut encoded = String::new();
+    for byte in value.as_bytes() {
+        match *byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                encoded.push(*byte as char);
+            }
+            other => encoded.push_str(&format!("%{:02X}", other)),
+        }
+    }
+    encoded
+}
+
+fn xml_escape(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+fn truncate_description(value: String) -> String {
+    let mut chars: Vec<char> = value.chars().collect();
+    if chars.len() > 200 {
+        chars.truncate(200);
+        let mut text: String = chars.into_iter().collect();
+        text.push('…');
+        text
+    } else {
+        value
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Home
+// ---------------------------------------------------------------------------
+
 /// Render the homepage.
-pub async fn index(meta: TemplateMeta) -> IndexTemplate {
-    IndexTemplate { meta }
+pub async fn home(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    site_result(home_inner(state, meta).await)
+}
+
+async fn home_inner(state: AppState, meta: TemplateMeta) -> Result<HomeTemplate, SiteError> {
+    let pool = &state.db_pool;
+    let page = load_page(pool, "home", &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let languages = page_languages(pool, page.id).await?;
+    let paths = language_path_map(&languages, "/");
+    let chrome = build_chrome(pool, &meta, None, &paths).await?;
+    let posts_page = load_page(pool, "posts", &meta.language).await?;
+    let posts_title = posts_page
+        .as_ref()
+        .map(|page| page.title.clone())
+        .unwrap_or_else(|| "Blog".to_owned());
+    let recent = load_post_cards(pool, &meta.language, 5, 0).await?;
+    let more = load_post_cards(pool, &meta.language, 4, 5).await?;
+
+    let recent_title = meta.fluent_with_args(
+        "recent-title",
+        i18n_args!("title" => posts_title.as_str()),
+    );
+    let all_posts_label = meta.fluent_with_args(
+        "all-posts",
+        i18n_args!("title" => posts_title.as_str()),
+    );
+
+    let hero_description = if page.description.trim().is_empty() {
+        None
+    } else {
+        Some(page.description.clone())
+    };
+    let head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &page.title,
+        truncate_description(page_description(&page)),
+        "/",
+        "website",
+        build_alternates(base_url(&state), &paths),
+        "/feed.rss",
+        String::new(),
+        page.featured_image.clone(),
+        Some(page.title.clone()),
+        hero_description,
+    );
+
+    Ok(HomeTemplate {
+        meta,
+        chrome,
+        head,
+        body_html: page.body_html,
+        recent,
+        more,
+        recent_title,
+        all_posts_label,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Post list / pagination
+// ---------------------------------------------------------------------------
+
+/// Render the first blog listing page.
+pub async fn post_list(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    site_result(post_list_inner(state, meta, 1).await)
+}
+
+/// Render a blog listing page; page 1 redirects to `/posts/`.
+pub async fn post_page(
+    State(state): State<AppState>,
+    meta: TemplateMeta,
+    Path(page): Path<u32>,
+) -> Response {
+    if page == 1 {
+        return permanent_redirect(&localized_path(&meta.language, "/posts/"));
+    }
+    site_result(post_list_inner(state, meta, page).await)
+}
+
+async fn post_list_inner(
+    state: AppState,
+    meta: TemplateMeta,
+    page_number: u32,
+) -> Result<PostListTemplate, SiteError> {
+    if page_number == 0 {
+        return Err(SiteError::NotFound);
+    }
+    let pool = &state.db_pool;
+    let page = load_page(pool, "posts", &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let languages = page_languages(pool, page.id).await?;
+    let logical_path = if page_number <= 1 {
+        "/posts/".to_owned()
+    } else {
+        format!("/posts/page/{page_number}/")
+    };
+    let paths = language_path_map(&languages, &logical_path);
+    let chrome = build_chrome(pool, &meta, Some("posts"), &paths).await?;
+
+    let total = count_posts(pool, &meta.language).await?;
+    let total_pages = ((total + POSTS_PER_PAGE - 1) / POSTS_PER_PAGE).max(1) as u32;
+    if page_number > total_pages {
+        return Err(SiteError::NotFound);
+    }
+    let offset = i64::from(page_number - 1) * POSTS_PER_PAGE;
+    let posts = load_post_cards(pool, &meta.language, POSTS_PER_PAGE, offset).await?;
+
+    let mut pages = Vec::new();
+    for number in 1..=total_pages {
+        pages.push(PaginationLink {
+            label: number.to_string(),
+            url: page_url_for(&meta.language, number as usize),
+            current: number == page_number,
+        });
+    }
+    let prev_url = (page_number > 1).then(|| page_url_for(&meta.language, page_number as usize - 1));
+    let next_url = (page_number < total_pages)
+        .then(|| page_url_for(&meta.language, page_number as usize + 1));
+
+    let hero_description = if page.description.trim().is_empty() {
+        None
+    } else {
+        Some(page.description.clone())
+    };
+    let head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &page.title,
+        truncate_description(page_description(&page)),
+        &logical_path,
+        "website",
+        build_alternates(base_url(&state), &paths),
+        "/posts/feed.rss",
+        String::new(),
+        page.featured_image.clone(),
+        Some(page.title.clone()),
+        hero_description,
+    );
+
+    Ok(PostListTemplate {
+        meta,
+        chrome,
+        head,
+        posts,
+        pages,
+        prev_url,
+        next_url,
+        total_pages,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Post detail
+// ---------------------------------------------------------------------------
+
+/// Render a single post.
+pub async fn post_detail(
+    State(state): State<AppState>,
+    meta: TemplateMeta,
+    Path((year, month, slug)): Path<(i32, u32, String)>,
+) -> Response {
+    site_result(post_detail_inner(state, meta, year, month, slug).await)
+}
+
+async fn post_detail_inner(
+    state: AppState,
+    meta: TemplateMeta,
+    year: i32,
+    month: u32,
+    slug: String,
+) -> Result<Response, SiteError> {
+    let pool = &state.db_pool;
+    let post = load_post_by_slug(pool, &slug, &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let logical_path = post_logical_path(post.published_date, &post.slug);
+    if post.published_date.year() != year || post.published_date.month() as u32 != month {
+        return Ok(permanent_redirect(&localized_path(&meta.language, &logical_path)));
+    }
+
+    let translations = load_post_translations(pool, post.id).await?;
+    let mut paths = HashMap::new();
+    for (language, _) in &translations {
+        if let Some(key) = language_key(language) {
+            paths.insert(key, logical_path.clone());
+        }
+    }
+    let chrome = build_chrome(pool, &meta, None, &paths).await?;
+    let tags = load_post_tags(pool, post.id, &meta.language).await?;
+
+    let translation_links: Vec<TranslationLink> = translations
+        .iter()
+        .filter(|(language, _)| language != &meta.language)
+        .map(|(language, title)| TranslationLink {
+            language: language.clone(),
+            name: meta.fluent(&format!("language-{language}")),
+            title: title.clone(),
+            url: localized_path(language, &logical_path),
+            direction: if language == "he" { "rtl" } else { "ltr" }.to_owned(),
+        })
+        .collect();
+
+    let canonical = format!(
+        "{}{}",
+        base_url(&state).trim_end_matches('/'),
+        localized_path(&meta.language, &logical_path)
+    );
+    let encoded_url = encode_component(&canonical);
+    let encoded_title = encode_component(&post.title);
+    let share_twitter_url =
+        format!("https://twitter.com/share?url={encoded_url}&text={encoded_title}");
+    let share_linkedin_url =
+        format!("https://www.linkedin.com/shareArticle?mini=true&url={encoded_url}&title={encoded_title}");
+
+    let keywords = tags
+        .iter()
+        .map(|tag| tag.name.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &post.title,
+        truncate_description(html_to_text(&post.summary_html)),
+        &logical_path,
+        "article",
+        build_alternates(base_url(&state), &paths),
+        "/posts/feed.rss",
+        keywords,
+        None,
+        None,
+        None,
+    );
+    head.published_time = Some(iso_timestamp(post.published_at));
+    head.modified_time = Some(iso_timestamp(post.published_at));
+
+    let date_display = format_date(post.published_date, &meta.language);
+    let iso_date_value = iso_date(post.published_date);
+
+    Ok(PostTemplate {
+        meta,
+        chrome,
+        head,
+        title: post.title,
+        body_html: post.body_html,
+        toc_html: post.toc_html,
+        date_display,
+        iso_date: iso_date_value,
+        tags,
+        translation_links,
+        share_twitter_url,
+        share_linkedin_url,
+        disqus_shortname: DISQUS_SHORTNAME.to_owned(),
+    }
+    .into_response())
+}
+
+// ---------------------------------------------------------------------------
+// Static pages and talks
+// ---------------------------------------------------------------------------
+
+/// Render the talks page.
+pub async fn talks_page(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    site_result(page_detail_inner(state, meta, "talks".to_owned()).await)
+}
+
+/// Render a Markdown/HTML page (`/about/`, `/talks/`, etc.).
+pub async fn page_detail(
+    State(state): State<AppState>,
+    meta: TemplateMeta,
+    Path(slug): Path<String>,
+) -> Response {
+    // Lahak serves the localized app root at `/en` (without a trailing slash).
+    // Old links use `/en/`; redirect them to the canonical root.
+    if slug == "en" {
+        return permanent_redirect("/en");
+    }
+    site_result(page_detail_inner(state, meta, slug).await)
+}
+
+async fn page_detail_inner(
+    state: AppState,
+    meta: TemplateMeta,
+    slug: String,
+) -> Result<PageTemplate, SiteError> {
+    let pool = &state.db_pool;
+    let page = load_page(pool, &slug, &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    if !matches!(page.kind.as_str(), "page" | "talks") {
+        return Err(SiteError::NotFound);
+    }
+    let languages = page_languages(pool, page.id).await?;
+    let logical_path = format!("/{}/", page.slug);
+    let paths = language_path_map(&languages, &logical_path);
+    let chrome = build_chrome(pool, &meta, Some(&page.slug), &paths).await?;
+    let hero_description = if page.description.trim().is_empty() {
+        None
+    } else {
+        Some(page.description.clone())
+    };
+    let head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &page.title,
+        truncate_description(page_description(&page)),
+        &logical_path,
+        "article",
+        build_alternates(base_url(&state), &paths),
+        "/feed.rss",
+        String::new(),
+        page.featured_image.clone(),
+        Some(page.title.clone()),
+        hero_description,
+    );
+    Ok(PageTemplate {
+        meta,
+        chrome,
+        head,
+        page,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Tags
+// ---------------------------------------------------------------------------
+
+/// Render the tag cloud page.
+pub async fn tags_index(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    site_result(tags_index_inner(state, meta).await)
+}
+
+async fn tags_index_inner(
+    state: AppState,
+    meta: TemplateMeta,
+) -> Result<TagsIndexTemplate, SiteError> {
+    let pool = &state.db_pool;
+    let page = load_page(pool, "tags", &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let languages = page_languages(pool, page.id).await?;
+    let paths = language_path_map(&languages, "/tags/");
+    let chrome = build_chrome(pool, &meta, Some("tags"), &paths).await?;
+    let tags = load_tag_cloud(pool, &meta.language).await?;
+    let hero_description = if page.description.trim().is_empty() {
+        None
+    } else {
+        Some(page.description.clone())
+    };
+    let head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &page.title,
+        truncate_description(page_description(&page)),
+        "/tags/",
+        "website",
+        build_alternates(base_url(&state), &paths),
+        "/tags/feed.rss",
+        String::new(),
+        page.featured_image.clone(),
+        Some(page.title.clone()),
+        hero_description,
+    );
+    Ok(TagsIndexTemplate {
+        meta,
+        chrome,
+        head,
+        tags,
+        body_html: page.body_html,
+    })
+}
+
+/// Render one tag page.
+pub async fn tag_detail(
+    State(state): State<AppState>,
+    meta: TemplateMeta,
+    Path(slug): Path<String>,
+) -> Response {
+    site_result(tag_detail_inner(state, meta, slug).await)
+}
+
+async fn tag_detail_inner(
+    state: AppState,
+    meta: TemplateMeta,
+    slug: String,
+) -> Result<TagTemplate, SiteError> {
+    let pool = &state.db_pool;
+    let tag_page = load_tag_page(pool, &slug, &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let tags_index_page = load_page(pool, "tags", &meta.language).await?;
+    let logical_path = format!("/tags/{slug}/");
+    let mut paths = HashMap::new();
+    for language in super::content::LANGUAGES {
+        paths.insert(language, logical_path.clone());
+    }
+    let chrome = build_chrome(pool, &meta, Some("tags"), &paths).await?;
+    let intro = meta.fluent_with_args(
+        "tag-intro",
+        i18n_args!("name" => tag_page.tag.name.as_str()),
+    );
+    let head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &tag_page.tag.name,
+        intro.clone(),
+        &logical_path,
+        "website",
+        build_alternates(base_url(&state), &paths),
+        &format!("/tags/{slug}/feed.rss"),
+        tag_page.tag.name.clone(),
+        tags_index_page.and_then(|page| page.featured_image),
+        Some(tag_page.tag.name.clone()),
+        None,
+    );
+    Ok(TagTemplate {
+        meta,
+        chrome,
+        head,
+        intro,
+        posts: tag_page.posts,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Feeds
+// ---------------------------------------------------------------------------
+
+/// Render the site feed.
+pub async fn feed(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    let title = meta.site_name.clone();
+    let description = format!("Recent content on {}", meta.site_name);
+    site_result(
+        feed_inner(&state, &meta, None, "/", "/feed.rss", title, description)
+            .await
+            .map(IntoResponse::into_response),
+    )
+}
+
+/// Render the posts feed.
+pub async fn posts_feed(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    site_result(posts_feed_inner(state, meta).await)
+}
+
+async fn posts_feed_inner(state: AppState, meta: TemplateMeta) -> Result<Response, SiteError> {
+    let page = load_page(&state.db_pool, "posts", &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let title = format!("{} on {}", page.title, meta.site_name);
+    let description = format!("Recent content in {} on {}", page.title, meta.site_name);
+    feed_inner(
+        &state,
+        &meta,
+        None,
+        "/posts/",
+        "/posts/feed.rss",
+        title,
+        description,
+    )
+    .await
+}
+
+/// Render the tags feed.
+pub async fn tags_feed(State(state): State<AppState>, meta: TemplateMeta) -> Response {
+    site_result(tags_feed_inner(state, meta).await)
+}
+
+async fn tags_feed_inner(state: AppState, meta: TemplateMeta) -> Result<Response, SiteError> {
+    let page = load_page(&state.db_pool, "tags", &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let title = format!("{} on {}", page.title, meta.site_name);
+    let description = format!("Recent content in {} on {}", page.title, meta.site_name);
+    feed_inner(
+        &state,
+        &meta,
+        None,
+        "/tags/",
+        "/tags/feed.rss",
+        title,
+        description,
+    )
+    .await
+}
+
+/// Render one tag feed.
+pub async fn tag_feed(
+    State(state): State<AppState>,
+    meta: TemplateMeta,
+    Path(slug): Path<String>,
+) -> Response {
+    site_result(tag_feed_inner(state, meta, slug).await)
+}
+
+async fn tag_feed_inner(
+    state: AppState,
+    meta: TemplateMeta,
+    slug: String,
+) -> Result<Response, SiteError> {
+    let name: Option<String> = sqlx::query_scalar("SELECT name FROM tags WHERE slug = $1")
+        .bind(&slug)
+        .fetch_optional(&state.db_pool)
+        .await
+        .map_err(|error| format!("database error loading tag: {error}"))?;
+    let Some(name) = name else {
+        return Err(SiteError::NotFound);
+    };
+    let title = format!("{} on {}", name, meta.site_name);
+    let description = format!("Recent content in {} on {}", name, meta.site_name);
+    let logical_page = format!("/tags/{slug}/");
+    let logical_feed = format!("/tags/{slug}/feed.rss");
+    feed_inner(
+        &state,
+        &meta,
+        Some(slug.as_str()),
+        &logical_page,
+        &logical_feed,
+        title,
+        description,
+    )
+    .await
+}
+
+async fn feed_inner(
+    state: &AppState,
+    meta: &TemplateMeta,
+    tag_slug: Option<&str>,
+    logical_page: &str,
+    logical_feed: &str,
+    title: String,
+    description: String,
+) -> Result<Response, SiteError> {
+    let posts = load_feed_posts(&state.db_pool, &meta.language, tag_slug).await?;
+    let base = base_url(state).trim_end_matches('/');
+    let feed_link = format!("{}{}", base, localized_path(&meta.language, logical_page));
+    let self_link = format!("{}{}", base, localized_path(&meta.language, logical_feed));
+    let items: Vec<FeedItemView> = posts
+        .into_iter()
+        .map(|post| {
+            let link = format!(
+                "{}{}",
+                base,
+                localized_path(
+                    &meta.language,
+                    &post_logical_path(post.published_date, &post.slug)
+                )
+            );
+            FeedItemView {
+                title: post.title,
+                link: link.clone(),
+                guid: link,
+                pub_date: post
+                    .published_at
+                    .format(&Rfc2822)
+                    .unwrap_or_default(),
+                description: xml_escape(&post.summary_html),
+            }
+        })
+        .collect();
+    let last_build_date = items
+        .first()
+        .map(|item| item.pub_date.clone())
+        .unwrap_or_else(|| {
+            OffsetDateTime::now_utc()
+                .format(&Rfc2822)
+                .unwrap_or_default()
+        });
+    let template = FeedTemplate {
+        feed_title: title,
+        feed_description: description,
+        feed_link,
+        self_link,
+        language: meta.language.clone(),
+        last_build_date,
+        items,
+    };
+    let body = template
+        .render()
+        .map_err(|error| SiteError::Internal(format!("feed render error: {error}")))?;
+    let response = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")
+        .body(axum::body::Body::from(body))
+        .map_err(|error| SiteError::Internal(format!("feed response error: {error}")))?;
+    Ok(response)
+}
+
+// ---------------------------------------------------------------------------
+// Sitemap, robots, redirects
+// ---------------------------------------------------------------------------
+
+/// Render `/sitemap.xml`.
+pub async fn sitemap(State(state): State<AppState>) -> Response {
+    let result = sitemap_inner(state).await;
+    match result {
+        Ok(body) => Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "application/xml; charset=utf-8")
+            .body(axum::body::Body::from(body))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
+        Err(error) => site_result::<()>(Err(error)),
+    }
+}
+
+async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
+    let base = base_url(&state).trim_end_matches('/').to_owned();
+    let mut urls = Vec::new();
+
+    // Pages and special routes.
+    let page_rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT p.slug, p.kind, pt.language
+         FROM pages p JOIN page_translations pt ON pt.page_id = p.id
+         ORDER BY p.id, pt.language",
+    )
+    .fetch_all(&state.db_pool)
+    .await
+    .map_err(|error| format!("database error loading sitemap pages: {error}"))?;
+    let mut pages: BTreeMap<String, (String, Vec<String>)> = BTreeMap::new();
+    for (slug, kind, language) in page_rows {
+        let entry = pages.entry(slug).or_insert_with(|| (kind, Vec::new()));
+        if !entry.1.contains(&language) {
+            entry.1.push(language);
+        }
+    }
+    for (slug, (kind, languages)) in pages {
+        let logical = match kind.as_str() {
+            "home" => "/".to_owned(),
+            "posts_index" => "/posts/".to_owned(),
+            "tags_index" => "/tags/".to_owned(),
+            "talks" => "/talks/".to_owned(),
+            _ => format!("/{slug}/"),
+        };
+        push_sitemap_urls(&mut urls, &base, &language_path_map(&languages, &logical), None);
+    }
+
+    // Tags (available in both languages).
+    let tags: Vec<String> = sqlx::query_scalar("SELECT slug FROM tags ORDER BY slug")
+        .fetch_all(&state.db_pool)
+        .await
+        .map_err(|error| format!("database error loading sitemap tags: {error}"))?;
+    for slug in tags {
+        let logical = format!("/tags/{slug}/");
+        let mut paths = HashMap::new();
+        for language in super::content::LANGUAGES {
+            paths.insert(language, logical.clone());
+        }
+        push_sitemap_urls(&mut urls, &base, &paths, None);
+    }
+
+    // Posts.
+    let post_rows: Vec<(String, Date, String)> = sqlx::query_as(
+        "SELECT p.slug, p.published_date, pt.language
+         FROM posts p JOIN post_translations pt ON pt.post_id = p.id
+         ORDER BY p.published_date DESC, p.id DESC",
+    )
+    .fetch_all(&state.db_pool)
+    .await
+    .map_err(|error| format!("database error loading sitemap posts: {error}"))?;
+    let mut posts: BTreeMap<String, (Date, Vec<String>)> = BTreeMap::new();
+    for (slug, date, language) in post_rows {
+        let entry = posts.entry(slug).or_insert_with(|| (date, Vec::new()));
+        if !entry.1.contains(&language) {
+            entry.1.push(language);
+        }
+    }
+    for (slug, (date, languages)) in posts {
+        let logical = post_logical_path(date, &slug);
+        push_sitemap_urls(
+            &mut urls,
+            &base,
+            &language_path_map(&languages, &logical),
+            Some(iso_date(date)),
+        );
+    }
+
+    let template = SitemapTemplate { urls };
+    template
+        .render()
+        .map_err(|error| SiteError::Internal(format!("sitemap render error: {error}")))
+}
+
+fn push_sitemap_urls(
+    urls: &mut Vec<SitemapUrl>,
+    base: &str,
+    paths: &HashMap<&'static str, String>,
+    lastmod: Option<String>,
+) {
+    if paths.is_empty() {
+        return;
+    }
+    let alternates: Vec<SitemapAlternate> = build_alternates(base, paths)
+        .into_iter()
+        .map(|link| SitemapAlternate {
+            hreflang: link.hreflang,
+            href: link.url,
+        })
+        .collect();
+    for (language, logical) in paths {
+        let loc = format!("{}{}", base, localized_path(language, logical));
+        urls.push(SitemapUrl {
+            loc,
+            lastmod: lastmod.clone(),
+            alternates: alternates.clone(),
+        });
+    }
+}
+
+/// Render `/robots.txt`.
+pub async fn robots(State(state): State<AppState>) -> Response {
+    let production = state.settings.application.production;
+    let sitemap_url = format!(
+        "{}/sitemap.xml",
+        base_url(&state).trim_end_matches('/')
+    );
+    let template = RobotsTemplate {
+        allow: production,
+        sitemap_url,
+    };
+    match template.render() {
+        Ok(body) => Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
+            .body(axum::body::Body::from(body))
+            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
+        Err(error) => {
+            tracing::error!("robots render failed: {error}");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
+}
+
+/// Redirect legacy `/blog.rss` to the posts feed.
+pub async fn legacy_blog_rss(meta: TemplateMeta) -> Response {
+    permanent_redirect(&localized_path(&meta.language, "/posts/feed.rss"))
+}
+
+/// Redirect legacy `/tag.rss` to the site feed.
+pub async fn legacy_tag_rss(meta: TemplateMeta) -> Response {
+    permanent_redirect(&localized_path(&meta.language, "/feed.rss"))
+}
+
+// ---------------------------------------------------------------------------
+// Templates
+// ---------------------------------------------------------------------------
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "home.html")]
+pub struct HomeTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    body_html: String,
+    recent: Vec<PostCardView>,
+    more: Vec<PostCardView>,
+    recent_title: String,
+    all_posts_label: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct PaginationLink {
+    label: String,
+    url: String,
+    current: bool,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "post_list.html")]
+pub struct PostListTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    posts: Vec<PostCardView>,
+    pages: Vec<PaginationLink>,
+    prev_url: Option<String>,
+    next_url: Option<String>,
+    total_pages: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct TranslationLink {
+    language: String,
+    name: String,
+    title: String,
+    url: String,
+    direction: String,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "post.html")]
+pub struct PostTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    title: String,
+    body_html: String,
+    toc_html: Option<String>,
+    date_display: String,
+    iso_date: String,
+    tags: Vec<super::content::TagLinkView>,
+    translation_links: Vec<TranslationLink>,
+    share_twitter_url: String,
+    share_linkedin_url: String,
+    disqus_shortname: String,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "page.html")]
+pub struct PageTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    page: PageRecord,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "tags_index.html")]
+pub struct TagsIndexTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    tags: Vec<TagCloudView>,
+    body_html: String,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "tag.html")]
+pub struct TagTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    intro: String,
+    posts: Vec<PostCardView>,
+}
+
+struct FeedItemView {
+    title: String,
+    link: String,
+    guid: String,
+    pub_date: String,
+    description: String,
+}
+
+#[derive(Template)]
+#[template(path = "feed.xml")]
+struct FeedTemplate {
+    feed_title: String,
+    feed_description: String,
+    feed_link: String,
+    self_link: String,
+    language: String,
+    last_build_date: String,
+    items: Vec<FeedItemView>,
+}
+
+#[derive(Clone)]
+struct SitemapAlternate {
+    hreflang: String,
+    href: String,
+}
+
+struct SitemapUrl {
+    loc: String,
+    lastmod: Option<String>,
+    alternates: Vec<SitemapAlternate>,
+}
+
+#[derive(Template)]
+#[template(path = "sitemap.xml")]
+struct SitemapTemplate {
+    urls: Vec<SitemapUrl>,
+}
+
+#[derive(Template)]
+#[template(path = "robots.txt")]
+struct RobotsTemplate {
+    allow: bool,
+    sitemap_url: String,
 }
