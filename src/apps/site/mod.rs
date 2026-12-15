@@ -1,5 +1,7 @@
 //! Main website application.
 
+#[cfg(feature = "admin")]
+pub mod admin;
 pub mod cli;
 pub mod content;
 pub mod i18n;
@@ -86,12 +88,21 @@ pub fn register() -> AppRegistration {
         .unnamed("/talks/{*path}")
         .unnamed("/favicon.ico");
 
-    AppRegistration::new("site", "", router)
+    let registration = AppRegistration::new("site", "", router)
         .with_url_routes(manifest)
         .with_migrations(migrations::SITE_MIGRATIONS)
         .with_cli(cli::get_commands(), cli::SiteCliHandler)
         .with_translations(&*i18n::LOCALES)
         .with_static_assets::<SiteAssets>()
+        .with_model_permissions(["post", "page", "tag"]);
+
+    #[cfg(feature = "admin")]
+    let registration = registration
+        .with_admin_module(lahak::admin::crud::<admin::posts::PostAdmin>())
+        .with_admin_module(lahak::admin::crud::<admin::pages::PageAdmin>())
+        .with_admin_module(lahak::admin::crud::<admin::tags::TagAdmin>());
+
+    registration
 }
 
 async fn health_check() -> StatusCode {

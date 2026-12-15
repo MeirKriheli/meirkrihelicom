@@ -2216,12 +2216,15 @@ dependencies = [
  "pulldown-cmark",
  "regex",
  "rust-embed",
+ "serde",
+ "serde_json",
  "serde_yaml_ng",
  "sqlx",
  "syntect",
  "time",
  "tower-http",
  "tracing",
+ "validator",
 ]
 
 [[package]]
