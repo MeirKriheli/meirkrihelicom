@@ -1,11 +1,13 @@
 use lahak::admin::admin::errors::AdminError;
 use lahak::admin::admin::list::{
     apply_date_filter, AdminFilterChoice, AdminListConfig, AdminListFilter, DateBucket,
-    DateHierarchyOptions, DateSelection, ListPage, ListQuery,
+    DateHierarchyOptions, DateSelection, FilterOption, ListPage, ListQuery,
 };
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
-use lahak::core::forms::{Choices, DateInput, FormErrors, SelectMultiple, TextInput, Textarea};
+use lahak::core::forms::{
+    CheckboxSelectMultiple, Choices, DateInput, FormErrors, TextInput, Textarea,
+};
 use lahak::core::state::AppState;
 use lahak::{CsrfProtected, LahakForm};
 use serde::Deserialize;
@@ -33,14 +35,17 @@ const POST_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(25)
     .sortable(&["title_he", "title_en", "slug", "published"])
     .default_ordering(&["-published"])
-    .filters(&[AdminListFilter::choices(
-        "status",
-        &[
-            AdminFilterChoice::new("draft", "status-draft"),
-            AdminFilterChoice::new("published", "status-published"),
-        ],
-    )
-    .title("status")])
+    .filters(&[
+        AdminListFilter::choices(
+            "status",
+            &[
+                AdminFilterChoice::new("draft", "status-draft"),
+                AdminFilterChoice::new("published", "status-published"),
+            ],
+        )
+        .title("status"),
+        AdminListFilter::dynamic("tag").title("Tag"),
+    ])
     .date_hierarchy("published_date")
     .search(&["title_he", "title_en", "slug"]);
 
@@ -85,7 +90,7 @@ pub struct PostForm {
     pub is_draft: bool,
 
     #[widget(
-        SelectMultiple::new(),
+        CheckboxSelectMultiple::new(),
         options = "tag_options",
         label = "tags",
         required = false
@@ -172,6 +177,27 @@ fn apply_status_filter(
         None => {}
         Some(_) => return Err(AdminError::bad_request("invalid status filter value")),
     }
+    Ok(())
+}
+
+fn apply_tag_filter(
+    builder: &mut sqlx::QueryBuilder<Postgres>,
+    tag: Option<&str>,
+) -> Result<(), AdminError> {
+    let Some(tag) = tag else {
+        return Ok(());
+    };
+    let tag_id: i64 = tag
+        .parse()
+        .map_err(|_| AdminError::bad_request("invalid tag filter value"))?;
+    builder
+        .push(
+            " AND EXISTS (
+                SELECT 1 FROM post_tags filter_ptg
+                WHERE filter_ptg.post_id = p.id AND filter_ptg.tag_id = ",
+        )
+        .push_bind(tag_id)
+        .push(")");
     Ok(())
 }
 
@@ -384,6 +410,7 @@ impl AdminCrudModule for PostAdmin {
         );
         apply_date_filter(&mut count_builder, "p.published_date", query.date.as_ref())?;
         apply_status_filter(&mut count_builder, query.filter("status"))?;
+        apply_tag_filter(&mut count_builder, query.filter("tag"))?;
         let total: i64 = count_builder
             .build_query_scalar()
             .fetch_one(&state.db_pool)
@@ -393,6 +420,7 @@ impl AdminCrudModule for PostAdmin {
         let full_total = if query.date.is_some()
             || query.search.is_some()
             || query.filter("status").is_some()
+            || query.filter("tag").is_some()
         {
             let full_total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM posts")
                 .fetch_one(&state.db_pool)
@@ -427,6 +455,7 @@ impl AdminCrudModule for PostAdmin {
         );
         apply_date_filter(&mut builder, "p.published_date", query.date.as_ref())?;
         apply_status_filter(&mut builder, query.filter("status"))?;
+        apply_tag_filter(&mut builder, query.filter("tag"))?;
         builder.push(" ORDER BY ").push(order_by(
             &query.ordering,
             &[
@@ -463,6 +492,25 @@ impl AdminCrudModule for PostAdmin {
             })
             .collect();
         Ok(ListPage::new(rows, total).with_full_total(full_total))
+    }
+
+    async fn get_list_filter_options(
+        state: &AppState,
+        filter: &'static AdminListFilter,
+        _request: &axum::http::request::Parts,
+    ) -> Result<Vec<FilterOption>, AdminError> {
+        if filter.key != "tag" {
+            return Ok(Vec::new());
+        }
+        let rows: Vec<(i64, String)> =
+            sqlx::query_as("SELECT id, name FROM tags ORDER BY lower(name), id")
+                .fetch_all(&state.db_pool)
+                .await
+                .map_err(db_error)?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, name)| FilterOption::text(id.to_string(), name))
+            .collect())
     }
 
     async fn get_date_hierarchy(
