@@ -1,0 +1,27 @@
+[application]
+host = "127.0.0.1"
+port = 8000
+base_url = "http://127.0.0.1:8000"
+site_name = "Meir Kriheli"
+debug = true
+production = false
+admin_url = "/admin"
+append_slash = true
+allowed_hosts = []
+
+[database]
+host = "localhost"
+port = 5432
+username = "meir"
+password = ""
+database_name = "meirkriheli"
+
+[i18n]
+enabled = true
+language = "he"
+supported_languages = ["he", "en"]
+direction = "ltr"
+language_prefix = "optional"
+
+[staticfiles]
+output_dir = "public/staticfiles"
