@@ -263,7 +263,7 @@ fn render_toc(headings: &[HeadingInfo]) -> Option<String> {
     if headings.is_empty() {
         return None;
     }
-    let mut toc = String::from("<nav class=\"toc\"><ul>");
+    let mut toc = String::from("<ul class=\"toc\">");
     for heading in headings {
         toc.push_str(&format!(
             "<li class=\"toc-level-{}\"><a href=\"#{}\">{}</a></li>",
@@ -272,7 +272,7 @@ fn render_toc(headings: &[HeadingInfo]) -> Option<String> {
             escape_html(&heading.text)
         ));
     }
-    toc.push_str("</ul></nav>");
+    toc.push_str("</ul>");
     Some(toc)
 }
 

@@ -131,6 +131,14 @@ pub struct Labels {
     pub theme_toggle: String,
     pub theme_switch_light: String,
     pub theme_switch_dark: String,
+    pub skip_to_content: String,
+    pub main_navigation: String,
+    pub table_of_contents: String,
+    pub share_on_twitter: String,
+    pub share_on_linkedin: String,
+    pub comments: String,
+    pub posts: String,
+    pub opens_new_tab: String,
 }
 
 /// Navigation entry.
@@ -336,6 +344,14 @@ pub async fn build_chrome(
             theme_toggle: meta.fluent("theme-toggle"),
             theme_switch_light: meta.fluent("theme-switch-to-light"),
             theme_switch_dark: meta.fluent("theme-switch-to-dark"),
+            skip_to_content: meta.fluent("skip-to-content"),
+            main_navigation: meta.fluent("main-navigation"),
+            table_of_contents: meta.fluent("table-of-contents"),
+            share_on_twitter: meta.fluent("share-on-twitter"),
+            share_on_linkedin: meta.fluent("share-on-linkedin"),
+            comments: meta.fluent("comments"),
+            posts: meta.fluent("posts"),
+            opens_new_tab: meta.fluent("opens-new-tab"),
         },
     })
 }

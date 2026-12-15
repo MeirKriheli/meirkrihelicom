@@ -177,6 +177,37 @@ code {
   unicode-bidi: embed;
 }
 
+/* Accessibility helpers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  inset-inline-start: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--site-border-strong);
+  border-radius: 0.3rem;
+  background: var(--site-surface);
+  color: var(--site-text);
+  box-shadow: var(--site-card-shadow);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+  color: var(--site-text);
+}
+
 /* Header and hero */
 .site-header {
   background: var(--site-header-bg);
@@ -592,6 +623,8 @@ html[dir="rtl"] blockquote {
 
 .toc-box ul {
   margin-bottom: 0;
+  padding-inline-start: 0;
+  list-style: none;
 }
 
 .toc-level-3 {

@@ -7,14 +7,14 @@
     <p class="post-meta">
       <time datetime="{{ iso_date }}">{{ date_display }}</time>
       <span class="share-links">
-        <a href="{{ share_twitter_url }}" rel="noopener noreferrer">Twitter</a>
-        <a href="{{ share_linkedin_url }}" rel="noopener noreferrer">LinkedIn</a>
+        <a href="{{ share_twitter_url }}" rel="noopener noreferrer" aria-label="{{ chrome.labels.share_on_twitter }}">Twitter</a>
+        <a href="{{ share_linkedin_url }}" rel="noopener noreferrer" aria-label="{{ chrome.labels.share_on_linkedin }}">LinkedIn</a>
       </span>
     </p>
   </header>
 
   {% if let Some(toc) = toc_html %}
-  <aside class="toc-box">{{ toc|safe }}</aside>
+  <aside class="toc-box" aria-label="{{ chrome.labels.table_of_contents }}">{{ toc|safe }}</aside>
   {% endif %}
 
   <div class="post-body">
@@ -36,14 +36,15 @@
       <ul>
         {% for translation in translation_links %}
         <li>
-          <a href="{{ translation.url }}" hreflang="{{ translation.language }}">{{ translation.name }}: <span dir="{{ translation.direction }}">{{ translation.title }}</span></a>
+          <a href="{{ translation.url }}" hreflang="{{ translation.language }}" lang="{{ translation.language }}">{{ translation.name }}: <span dir="{{ translation.direction }}">{{ translation.title }}</span></a>
         </li>
         {% endfor %}
       </ul>
     </section>
     {% endif %}
 
-    <section class="comments">
+    <section class="comments" aria-labelledby="comments-heading">
+      <h2 id="comments-heading">{{ chrome.labels.comments }}</h2>
       <div id="disqus_thread"></div>
       <noscript>{{ chrome.labels.comments_noscript }}</noscript>
       <script src="/static/site/js/disqus.js" data-shortname="{{ disqus_shortname }}" data-language="{{ meta.language }}" defer></script>

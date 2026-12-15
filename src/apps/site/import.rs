@@ -772,11 +772,16 @@ pub fn convert_markdown(source: &str, language: &str, references: &HashMap<Strin
         })
         .into_owned();
 
+    let youtube_title = if language == "he" {
+        "סרטון YouTube"
+    } else {
+        "YouTube video"
+    };
     text = YOUTUBE_RE
         .replace_all(&text, |caps: &regex::Captures<'_>| {
             let id = escape_html_text(&caps[1]);
             format!(
-                "<div class=\"video-embed\"><iframe src=\"https://www.youtube.com/embed/{id}\" title=\"YouTube video\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\" allowfullscreen></iframe></div>"
+                "<div class=\"video-embed\"><iframe src=\"https://www.youtube.com/embed/{id}\" title=\"{youtube_title}\" loading=\"lazy\" referrerpolicy=\"strict-origin-when-cross-origin\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\" allowfullscreen></iframe></div>"
             )
         })
         .into_owned();
@@ -832,7 +837,7 @@ pub fn convert_talks_html(
                 format!("{alt_prefix} {title}")
             };
             format!(
-                "<div class=\"talk-card\"><h2 id=\"{}\"><a href=\"{}\">{}</a></h2><a href=\"{}\"><img src=\"{}\" alt=\"{}\"></a><p>{}</p><p><a href=\"{}\">{}</a></p></div>",
+                "<div class=\"talk-card\"><h2 id=\"{}\"><a href=\"{}\">{}</a></h2><a href=\"{}\"><img src=\"{}\" alt=\"{}\"></a><p>{}</p><p><a href=\"{}\" aria-label=\"{}: {}\">{}</a></p></div>",
                 escape_html_text(&name),
                 escape_html_text(&url),
                 escape_html_text(&title),
@@ -841,6 +846,8 @@ pub fn convert_talks_html(
                 escape_html_text(&alt),
                 desc,
                 escape_html_text(&url),
+                view_label,
+                escape_html_text(&title),
                 view_label,
             )
         })

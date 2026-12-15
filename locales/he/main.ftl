@@ -15,6 +15,13 @@ home = בית
 theme-toggle = החלפת ערכת נושא
 theme-switch-to-light = מעבר לתצוגה בהירה
 theme-switch-to-dark = מעבר לתצוגה כהה
+skip-to-content = דילוג לתוכן
+main-navigation = ניווט ראשי
+table-of-contents = תוכן עניינים
+share-on-twitter = שיתוף ב-Twitter
+share-on-linkedin = שיתוף ב-LinkedIn
+comments = תגובות
+opens-new-tab = (נפתח בכרטיסייה חדשה)
 
 # Admin content labels
 Content = תוכן

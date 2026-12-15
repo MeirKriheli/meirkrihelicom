@@ -15,6 +15,13 @@ home = Home
 theme-toggle = Toggle color theme
 theme-switch-to-light = Switch to light theme
 theme-switch-to-dark = Switch to dark theme
+skip-to-content = Skip to content
+main-navigation = Main navigation
+table-of-contents = Table of contents
+share-on-twitter = Share on Twitter
+share-on-linkedin = Share on LinkedIn
+comments = Comments
+opens-new-tab = (opens in a new tab)
 
 # Admin content labels
 Content = Content
