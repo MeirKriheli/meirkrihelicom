@@ -292,6 +292,24 @@ pub fn render_summary(source: &str) -> String {
     html.to_owned()
 }
 
+/// Extract the first image source from rendered HTML.
+pub fn first_image_src(html: &str) -> Option<String> {
+    static IMG_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?is)<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')"#)
+            .expect("valid img regex")
+    });
+    let caps = IMG_RE.captures(html)?;
+    let src = caps
+        .get(1)
+        .or_else(|| caps.get(2))
+        .map(|matched| matched.as_str().trim())?;
+    if src.is_empty() {
+        None
+    } else {
+        Some(decode_basic_entities(src))
+    }
+}
+
 /// Strip HTML tags and decode common entities for meta descriptions.
 pub fn html_to_text(html: &str) -> String {
     static TAG_RE: LazyLock<Regex> =
@@ -477,6 +495,17 @@ mod tests {
         assert!(cleaned.contains("class=\"language-python\""), "{cleaned}");
         assert!(cleaned.contains("class=\"tok-k\""), "{cleaned}");
         assert!(!cleaned.contains("evil-class"), "{cleaned}");
+    }
+
+    #[test]
+    fn extracts_first_image_source() {
+        let html = "<p>intro</p><img src=\"/img/a.png\" alt=\"A\"><img src='/img/b.png'>";
+        assert_eq!(first_image_src(html).as_deref(), Some("/img/a.png"));
+        assert_eq!(
+            first_image_src("<img alt=\"x\" src=\"/img/c.png?x=1&amp;y=2\">").as_deref(),
+            Some("/img/c.png?x=1&y=2")
+        );
+        assert_eq!(first_image_src("<p>no images</p>"), None);
     }
 
     #[test]

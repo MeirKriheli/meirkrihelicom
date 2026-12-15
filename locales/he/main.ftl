@@ -22,6 +22,7 @@ share-on-twitter = שיתוף ב-Twitter
 share-on-linkedin = שיתוף ב-LinkedIn
 comments = תגובות
 opens-new-tab = (נפתח בכרטיסייה חדשה)
+page-number = עמוד {$number}
 
 # Admin content labels
 Content = תוכן

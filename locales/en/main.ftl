@@ -22,6 +22,7 @@ share-on-twitter = Share on Twitter
 share-on-linkedin = Share on LinkedIn
 comments = Comments
 opens-new-tab = (opens in a new tab)
+page-number = Page {$number}
 
 # Admin content labels
 Content = Content

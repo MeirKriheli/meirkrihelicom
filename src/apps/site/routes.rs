@@ -13,12 +13,13 @@ use lahak::i18n_args;
 use lahak::TemplateResponse;
 
 use super::content::{
-    build_alternates, build_chrome, count_posts, format_date, iso_date, iso_timestamp,
-    load_feed_posts, load_page, load_post_by_slug, load_post_cards, load_post_tags,
-    load_post_translations, load_tag_cloud, load_tag_languages, load_tag_page, localized_path,
-    page_languages, post_logical_path, Chrome, PageHead, PageRecord, PostCardView, TagCloudView,
+    absolute_url, build_alternates, build_chrome, count_posts, count_posts_by_language, format_date,
+    iso_date, iso_timestamp, load_feed_posts, load_page, load_post_by_slug, load_post_cards,
+    load_post_tags, load_post_translations, load_tag_cloud, load_tag_languages, load_tag_page,
+    localized_path, page_languages, post_logical_path, Chrome, PageHead, PageRecord, PostCardView,
+    TagCloudView,
 };
-use super::markdown::html_to_text;
+use super::markdown::{first_image_src, html_to_text};
 
 const POSTS_PER_PAGE: i64 = 9;
 const DISQUS_SHORTNAME: &str = "meirkriheli";
@@ -81,6 +82,10 @@ fn page_description(page: &PageRecord) -> String {
     } else {
         html_to_text(&page.body_html)
     }
+}
+
+fn total_pages_for(total: i64) -> u32 {
+    ((total.max(0) + POSTS_PER_PAGE - 1) / POSTS_PER_PAGE).max(1) as u32
 }
 
 fn page_url_for(language: &str, page: usize) -> String {
@@ -341,7 +346,17 @@ async fn post_list_inner(
     let page = load_page(pool, "posts", &meta.language)
         .await?
         .ok_or(SiteError::NotFound)?;
-    let languages = page_languages(pool, page.id).await?;
+    let mut languages = page_languages(pool, page.id).await?;
+    if page_number > 1 {
+        let counts = count_posts_by_language(pool).await?;
+        languages.retain(|language| {
+            counts
+                .get(language)
+                .copied()
+                .map(total_pages_for)
+                .is_some_and(|pages| pages >= page_number)
+        });
+    }
     let logical_path = if page_number <= 1 {
         "/posts/".to_owned()
     } else {
@@ -351,7 +366,7 @@ async fn post_list_inner(
     let chrome = build_chrome(pool, &meta, Some("posts"), &paths).await?;
 
     let total = count_posts(pool, &meta.language).await?;
-    let total_pages = ((total + POSTS_PER_PAGE - 1) / POSTS_PER_PAGE).max(1) as u32;
+    let total_pages = total_pages_for(total);
     if page_number > total_pages {
         return Err(SiteError::NotFound);
     }
@@ -376,11 +391,24 @@ async fn post_list_inner(
     } else {
         Some(page.description.clone())
     };
+    let page_label = (page_number > 1).then(|| {
+        meta.fluent_with_args("page-number", i18n_args!("number" => page_number))
+    });
+    let page_title = match &page_label {
+        Some(label) => format!("{} – {}", page.title, label),
+        None => page.title.clone(),
+    };
+    let base_description = truncate_description(page_description(&page));
+    let description = match &page_label {
+        Some(label) if base_description.is_empty() => label.clone(),
+        Some(label) => format!("{base_description} – {label}"),
+        None => base_description,
+    };
     let mut head = PageHead::new(
         &meta,
         base_url(&state),
-        &page.title,
-        truncate_description(page_description(&page)),
+        &page_title,
+        description,
         &logical_path,
         "website",
         build_alternates(base_url(&state), &paths),
@@ -492,6 +520,9 @@ async fn post_detail_inner(
         None,
         None,
     );
+    if let Some(image) = first_image_src(&post.body_html) {
+        head.og_image = absolute_url(base_url(&state), &image);
+    }
     let published_iso = iso_timestamp(post.published_at);
     let modified_iso = iso_timestamp(post.updated_at);
     head.published_time = Some(published_iso.clone());
@@ -907,7 +938,11 @@ async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
             entry.2.push(language);
         }
     }
+    let mut posts_index_languages: Vec<String> = Vec::new();
     for (slug, (kind, updated_at, languages)) in pages {
+        if kind == "posts_index" {
+            posts_index_languages = languages.clone();
+        }
         let logical = match kind.as_str() {
             "home" => "/".to_owned(),
             "posts_index" => "/posts/".to_owned(),
@@ -920,6 +955,52 @@ async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
             &base,
             &language_path_map(&languages, &logical),
             Some(iso_timestamp(updated_at)),
+        );
+    }
+
+    // Paginated post listing pages.
+    let post_counts: Vec<(String, i64, OffsetDateTime)> = sqlx::query_as(
+        "SELECT pt.language, COUNT(*), MAX(p.updated_at)
+         FROM posts p
+         JOIN post_translations pt ON pt.post_id = p.id
+         WHERE NOT p.is_draft
+         GROUP BY pt.language",
+    )
+    .fetch_all(&state.db_pool)
+    .await
+    .map_err(|error| format!("database error loading sitemap post counts: {error}"))?;
+    let post_counts: HashMap<String, (u32, OffsetDateTime)> = post_counts
+        .into_iter()
+        .map(|(language, count, updated_at)| (language, (total_pages_for(count), updated_at)))
+        .collect();
+    let max_pages = post_counts
+        .values()
+        .map(|(pages, _)| *pages)
+        .max()
+        .unwrap_or(1);
+    for page_number in 2..=max_pages {
+        let mut page_languages = Vec::new();
+        let mut lastmod: Option<OffsetDateTime> = None;
+        for language in &posts_index_languages {
+            if let Some((pages, updated_at)) = post_counts.get(language) {
+                if *pages >= page_number {
+                    page_languages.push(language.clone());
+                    lastmod = Some(match lastmod {
+                        Some(current) if current >= *updated_at => current,
+                        _ => *updated_at,
+                    });
+                }
+            }
+        }
+        if page_languages.is_empty() {
+            continue;
+        }
+        let logical = format!("/posts/page/{page_number}/");
+        push_sitemap_urls(
+            &mut urls,
+            &base,
+            &language_path_map(&page_languages, &logical),
+            lastmod.map(iso_timestamp),
         );
     }
 

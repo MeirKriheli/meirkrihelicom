@@ -441,6 +441,21 @@ pub async fn count_posts(pool: &PgPool, language: &str) -> Result<i64, String> {
     .map_err(|error| format!("database error counting posts: {error}"))
 }
 
+/// Count published posts per language.
+pub async fn count_posts_by_language(pool: &PgPool) -> Result<HashMap<String, i64>, String> {
+    let rows: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT pt.language, COUNT(*)
+         FROM posts p
+         JOIN post_translations pt ON pt.post_id = p.id
+         WHERE NOT p.is_draft
+         GROUP BY pt.language",
+    )
+    .fetch_all(pool)
+    .await
+    .map_err(|error| format!("database error counting posts by language: {error}"))?;
+    Ok(rows.into_iter().collect())
+}
+
 /// Load post summary cards.
 pub async fn load_post_cards(
     pool: &PgPool,
