@@ -103,16 +103,83 @@ including both Hebrew and English translations. Markdown/HTML is sanitized with
 
 See `config/production.example.toml`, `deploy/nginx/meirkriheli.conf.example`,
 `deploy/systemd/meirkriheli.service.example`, and
-`deploy/meirkriheli.env.example`. In short:
+`deploy/meirkriheli.env.example`.
 
-1. Provision PostgreSQL and create the `meirkriheli` database/role.
-2. Install the release binary, config, and environment file (provide
+Content lives in PostgreSQL in production; the running binary never reads the
+legacy Markdown files. If you have content/admin changes in your local
+database, copy the database with `pg_dump`; if production should start from the
+legacy source, run `import-hugo` once on the server instead.
+
+1. **Build the release binary** (on a compatible Linux host or the server):
+
+   ```shell
+   cargo build --release --locked
+   ```
+
+2. **Prepare the server directories** (back up the old static document root
+   first):
+
+   ```shell
+   sudo mkdir -p /srv/meirkriheli.com/bin /srv/meirkriheli.com/static
+   sudo install -m 0755 target/release/meirkrihelicom /srv/meirkriheli.com/bin/
+   # Keep the historical media URLs: /img, /font, /talks and /favicon.ico
+   rsync -a static/ server:/srv/meirkriheli.com/static/
+   ```
+
+   Install the binary to `/srv/meirkriheli.com/bin/meirkrihelicom`, config to
+   `/etc/meirkriheli/lahak.toml`, and environment file to
+   `/etc/meirkriheli/meirkriheli.env` (provide
    `LAHAK_APPLICATION__SECRET_KEY` and `LAHAK_DATABASE__PASSWORD`).
-3. Run `meirkrihelicom migrate` and `meirkrihelicom import-hugo` once on the
-   server (or seed the database from a backup).
-4. Copy only the legacy static media tree (`static/`) to
-   `/srv/meirkriheli.com/static/`.
-5. Install the nginx vhost: static media is served directly at `/img`, `/font`,
-   `/talks/<name>/...`; `/talks/` itself and all other routes proxy to Lahak.
-6. Configure CSP: the custom server applies the Disqus/YouTube-compatible CSP in
-   `src/security.rs` in production.
+
+3. **Create PostgreSQL and transfer content.** On the server create the
+   database/role, then either restore a local dump (preserves admin edits):
+
+   ```shell
+   # Local machine
+   pg_dump -h localhost -d meirkriheli --no-owner --no-privileges -f /tmp/meirkriheli.sql
+   scp /tmp/meirkriheli.sql server:/tmp/
+
+   # Server
+   sudo -u postgres psql -c "CREATE ROLE meirkriheli LOGIN PASSWORD '...';"
+   sudo -u postgres createdb -O meirkriheli meirkriheli
+   sudo -u postgres psql -d meirkriheli -v ON_ERROR_STOP=1 -f /tmp/meirkriheli.sql
+   ```
+
+   Or start from the legacy content tree on the server:
+
+   ```shell
+   /srv/meirkriheli.com/bin/meirkrihelicom --config /etc/meirkriheli/lahak.toml migrate
+   /srv/meirkriheli.com/bin/meirkrihelicom --config /etc/meirkriheli/lahak.toml import-hugo --content-dir /tmp/meirkriheli-content
+   ```
+
+   Then run `migrate` once to verify/apply any pending migrations. Do not reuse
+   a local development admin password in production — create a production
+   admin account (or change/delete the restored dev one).
+
+4. **Install and start the systemd service**:
+
+   ```shell
+   sudo cp deploy/systemd/meirkriheli.service.example /etc/systemd/system/meirkriheli.service
+   # Adjust paths/user if needed, then:
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now meirkriheli
+   sudo systemctl status meirkriheli
+   ```
+
+   The service example runs the binary with `--config` before the subcommand,
+   and `WorkingDirectory=/srv/meirkriheli.com`.
+
+5. **Replace the nginx vhost** with `deploy/nginx/meirkriheli.conf.example`.
+   Static media stays on disk at `/img`, `/font`, `/talks/<name>/...` and
+   `/favicon.ico`; the `/talks/` page itself and every other route proxy to
+   Lahak on `127.0.0.1:8000`. Keep the old document root/vhost as a rollback
+   backup, then run:
+
+   ```shell
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+6. **Verify** `/`, `/en`, posts, `/talks/`, feeds, `/sitemap.xml`, redirects,
+   and `/admin`. The custom server applies the Disqus/YouTube-compatible CSP in
+   `src/security.rs` in production. The old `sync.sh`/`public/` static deploy is
+   no longer used.
