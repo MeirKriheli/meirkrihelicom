@@ -1,0 +1,30 @@
+[application]
+host = "127.0.0.1"
+port = 8000
+base_url = "https://meirkriheli.com"
+site_name = "Meir Kriheli"
+debug = false
+production = true
+admin_url = "/admin"
+append_slash = true
+allowed_hosts = ["meirkriheli.com", "www.meirkriheli.com"]
+# secret_key: provide LAHAK_APPLICATION__SECRET_KEY in the environment.
+
+[database]
+host = "localhost"
+port = 5432
+username = "meirkriheli"
+password = ""
+database_name = "meirkriheli"
+require_tls = false
+verify_tls = false
+
+[i18n]
+enabled = true
+language = "he"
+supported_languages = ["he", "en"]
+direction = "ltr"
+language_prefix = "optional"
+
+[staticfiles]
+output_dir = "/srv/meirkriheli.com/staticfiles"
