@@ -94,7 +94,8 @@ pub fn register() -> AppRegistration {
         .with_cli(cli::get_commands(), cli::SiteCliHandler)
         .with_translations(&*i18n::LOCALES)
         .with_static_assets::<SiteAssets>()
-        .with_model_permissions(["post", "page", "tag"]);
+        .with_model_permissions(["post", "page", "tag"])
+        .with_check(crate::security::DefaultAdminUrlCheck);
 
     #[cfg(feature = "admin")]
     let registration = registration

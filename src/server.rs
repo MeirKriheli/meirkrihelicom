@@ -292,7 +292,8 @@ fn mount_admin(
             "auth-admin".to_owned(),
             Some(&admin_catalog::ADMIN_CATALOG),
         )))
-        .layer(middleware::from_fn_with_state(urls, admin_guard));
+        .layer(middleware::from_fn_with_state(urls, admin_guard))
+        .layer(middleware::from_fn(crate::security::add_admin_noindex));
 
     Router::<AppState>::new()
         .nest(&settings.application.admin_url, routes)

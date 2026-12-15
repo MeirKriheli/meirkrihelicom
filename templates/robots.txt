@@ -1,7 +1,5 @@
 {% if allow %}User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /health-check
 Sitemap: {{ sitemap_url }}
 {% else %}User-agent: *
 Disallow: /
