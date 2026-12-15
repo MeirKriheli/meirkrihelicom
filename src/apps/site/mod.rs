@@ -10,6 +10,8 @@ pub mod markdown;
 pub mod migrations;
 mod routes;
 
+pub(crate) use routes::not_found_middleware;
+
 use std::path::{Path, PathBuf};
 
 use axum::http::StatusCode;

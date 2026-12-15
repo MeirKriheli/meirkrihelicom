@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="page not-found">
+  <header class="page-header">
+    <h1>{{ title }}</h1>
+  </header>
+  <div class="page-body">
+    <p>{{ message }}</p>
+    <p><a class="button" href="{{ chrome.home_url }}">{{ back_home }}</a></p>
+  </div>
+</article>
+{% endblock %}

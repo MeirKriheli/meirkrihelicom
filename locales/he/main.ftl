@@ -24,6 +24,9 @@ comments = תגובות
 opens-new-tab = (נפתח בכרטיסייה חדשה)
 page-number = עמוד {$number}
 site-controls = שפה ותצוגה
+not-found-title = הדף לא נמצא
+not-found-message = הדף שחיפשת אינו קיים.
+back-home = חזרה לדף הבית
 
 # Admin content labels
 Content = תוכן

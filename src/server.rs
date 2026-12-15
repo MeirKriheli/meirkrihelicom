@@ -130,6 +130,7 @@ pub async fn build_application(
         settings.application.append_slash,
     );
 
+    let not_found_state = app_state.clone();
     let mut app = Router::new()
         .merge(routes)
         .merge(lahak::core::static_assets::get_static_routes(registrations))
@@ -141,6 +142,10 @@ pub async fn build_application(
         .layer(middleware::from_fn_with_state(
             slash_middleware,
             trailing_slash::redirect,
+        ))
+        .layer(middleware::from_fn_with_state(
+            not_found_state,
+            crate::apps::site::not_found_middleware,
         ))
         .layer(middleware::from_fn_with_state(
             language_prefix,

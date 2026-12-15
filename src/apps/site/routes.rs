@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, HashMap};
 
 use askama::Template;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Request, State};
 use axum::http::{header, StatusCode};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use time::format_description::well_known::Rfc2822;
 use time::{Date, OffsetDateTime};
@@ -43,6 +44,85 @@ fn site_result<T: IntoResponse>(result: Result<T, SiteError>) -> Response {
             tracing::error!("site request failed: {message}");
             (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error").into_response()
         }
+    }
+}
+
+async fn render_not_found(
+    state: &AppState,
+    meta: TemplateMeta,
+    path: &str,
+) -> Result<Response, SiteError> {
+    let pool = &state.db_pool;
+    let chrome = build_chrome(pool, &meta, None, &HashMap::new()).await?;
+    let title = meta.fluent("not-found-title");
+    let message = meta.fluent("not-found-message");
+    let back_home = meta.fluent("back-home");
+    let logical_path = if meta.language == "en" {
+        path.strip_prefix("/en")
+            .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+            .unwrap_or(path)
+    } else {
+        path
+    };
+    let logical_path = if logical_path.is_empty() {
+        "/"
+    } else {
+        logical_path
+    };
+    let mut head = PageHead::new(
+        &meta,
+        base_url(state),
+        &title,
+        message.clone(),
+        logical_path,
+        "website",
+        Vec::new(),
+        "/feed.rss",
+        String::new(),
+        None,
+        None,
+        None,
+    );
+    head.noindex = true;
+    let template = NotFoundTemplate {
+        meta,
+        chrome,
+        head,
+        title,
+        message,
+        back_home,
+    };
+    Ok((StatusCode::NOT_FOUND, template).into_response())
+}
+
+/// Replace plain 404 responses with the localized HTML not-found page.
+pub async fn not_found_middleware(
+    State(state): State<AppState>,
+    meta: TemplateMeta,
+    request: Request,
+    next: Next,
+) -> Response {
+    let path = request.uri().path().to_owned();
+    let response = next.run(request).await;
+    if response.status() != StatusCode::NOT_FOUND {
+        return response;
+    }
+    let admin_url = state.settings.application.admin_url.trim_end_matches('/');
+    if !admin_url.is_empty()
+        && (path == admin_url
+            || path
+                .strip_prefix(admin_url)
+                .is_some_and(|rest| rest.starts_with('/')))
+    {
+        return response;
+    }
+    match render_not_found(&state, meta, &path).await {
+        Ok(not_found) => not_found,
+        Err(SiteError::Internal(message)) => {
+            tracing::debug!("not found page render failed: {message}");
+            response
+        }
+        Err(SiteError::NotFound) => response,
     }
 }
 
@@ -1223,6 +1303,17 @@ pub struct TagTemplate {
     head: PageHead,
     intro: String,
     posts: Vec<PostCardView>,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "not_found.html")]
+pub struct NotFoundTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    title: String,
+    message: String,
+    back_home: String,
 }
 
 struct FeedItemView {

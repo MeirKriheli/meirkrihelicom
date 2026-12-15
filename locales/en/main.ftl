@@ -24,6 +24,9 @@ comments = Comments
 opens-new-tab = (opens in a new tab)
 page-number = Page {$number}
 site-controls = Language and display
+not-found-title = Page not found
+not-found-message = The page you are looking for does not exist.
+back-home = Back to home
 
 # Admin content labels
 Content = Content
