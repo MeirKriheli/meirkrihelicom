@@ -44,3 +44,6 @@ tower-sessions-core = { version = "0.15.0", features = ["axum-core", "deletion-t
 tower-sessions-sqlx-store = { version = "0.16.0", features = ["postgres"] }
 tracing = "0.1.44"
 validator = { version = "0.21.0", features = ["derive"] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }

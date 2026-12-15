@@ -1367,6 +1367,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn pagination_page_counts_round_up() {
+        assert_eq!(total_pages_for(0), 1);
+        assert_eq!(total_pages_for(9), 1);
+        assert_eq!(total_pages_for(10), 2);
+        assert_eq!(total_pages_for(18), 2);
+        assert_eq!(total_pages_for(19), 3);
+    }
+
+    #[test]
+    fn production_robots_does_not_advertise_internal_paths() {
+        use askama::Template as _;
+
+        let template = RobotsTemplate {
+            allow: true,
+            sitemap_url: "https://meirkriheli.com/sitemap.xml".to_owned(),
+        };
+        let rendered = template.render().expect("robots template renders");
+        assert!(rendered.contains("User-agent: *"));
+        assert!(rendered.contains("Allow: /"));
+        assert!(rendered.contains("Sitemap: https://meirkriheli.com/sitemap.xml"));
+        assert!(!rendered.contains("/admin"));
+        assert!(!rendered.contains("/health-check"));
+    }
+
+    #[test]
     fn json_ld_escapes_html_sensitive_characters() {
         let value = serde_json::json!({"title": "</script><b>&\u{2028}"});
         let rendered = json_ld_string(&value);

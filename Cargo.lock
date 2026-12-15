@@ -2224,6 +2224,7 @@ dependencies = [
  "syntect",
  "time",
  "tokio",
+ "tower",
  "tower-http",
  "tower-livereload",
  "tower-sessions",

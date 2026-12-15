@@ -109,6 +109,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn admin_noindex_middleware_sets_header_on_responses() {
+        use axum::body::Body;
+        use axum::http::{Request, StatusCode};
+        use axum::routing::get;
+        use axum::{middleware, Router};
+        use tower::ServiceExt;
+
+        let app = Router::new()
+            .route("/admin", get(|| async { "ok" }))
+            .layer(middleware::from_fn(add_admin_noindex));
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/admin")
+                    .body(Body::empty())
+                    .expect("valid request"),
+            )
+            .await
+            .expect("middleware response");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get("x-robots-tag")
+                .and_then(|value| value.to_str().ok()),
+            Some("noindex, nofollow")
+        );
+    }
+
+    #[tokio::test]
     async fn default_admin_url_check_warns_only_for_production_default_path() {
         let mut settings = Settings::default();
         settings.application.production = true;
