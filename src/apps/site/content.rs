@@ -6,6 +6,33 @@ use time::{Date, OffsetDateTime};
 
 pub const LANGUAGES: [&str; 2] = ["he", "en"];
 
+/// Fallback social sharing image for pages without a featured image.
+pub const DEFAULT_OG_IMAGE: &str = "/img/splash/blog.jpg";
+
+/// Map a site language to an Open Graph locale.
+pub fn og_locale(language: &str) -> &'static str {
+    match language {
+        "he" => "he_IL",
+        "en" => "en_US",
+        _ => "en_US",
+    }
+}
+
+/// Resolve a site-relative path to an absolute URL.
+pub fn absolute_url(base_url: &str, path: &str) -> String {
+    if path.starts_with("http://") || path.starts_with("https://") {
+        return path.to_owned();
+    }
+    let base = base_url.trim_end_matches('/');
+    if path.is_empty() {
+        base.to_owned()
+    } else if path.starts_with('/') {
+        format!("{base}{path}")
+    } else {
+        format!("{base}/{path}")
+    }
+}
+
 const HEBREW_MONTHS: [&str; 12] = [
     "ינואר",
     "פברואר",
@@ -60,12 +87,7 @@ pub fn localized_path(language: &str, logical_path: &str) -> String {
 
 /// Build the unprefixed post URL path.
 pub fn post_logical_path(date: Date, slug: &str) -> String {
-    format!(
-        "/{:04}/{:02}/{}/",
-        date.year(),
-        date.month() as u8,
-        slug
-    )
+    format!("/{:04}/{:02}/{}/", date.year(), date.month() as u8, slug)
 }
 
 /// Localized display date, matching the old Hugo output style.
@@ -80,7 +102,12 @@ pub fn format_date(date: Date, language: &str) -> String {
 
 /// ISO date string for `<time datetime>`.
 pub fn iso_date(date: Date) -> String {
-    format!("{:04}-{:02}-{:02}", date.year(), date.month() as u8, date.day())
+    format!(
+        "{:04}-{:02}-{:02}",
+        date.year(),
+        date.month() as u8,
+        date.day()
+    )
 }
 
 /// RFC 3339/ISO timestamp for metadata.
@@ -149,6 +176,10 @@ pub struct PageHead {
     pub description: String,
     pub canonical_url: String,
     pub og_type: String,
+    pub og_locale: String,
+    pub og_locale_alternates: Vec<String>,
+    pub og_image: String,
+    pub og_image_alt: String,
     pub published_time: Option<String>,
     pub modified_time: Option<String>,
     pub alternates: Vec<AlternateLink>,
@@ -157,6 +188,8 @@ pub struct PageHead {
     pub hero_image: Option<String>,
     pub hero_title: Option<String>,
     pub hero_description: Option<String>,
+    pub json_ld: Option<String>,
+    pub noindex: bool,
 }
 
 impl PageHead {
@@ -176,17 +209,24 @@ impl PageHead {
         hero_description: Option<String>,
     ) -> Self {
         let base = base_url.trim_end_matches('/');
-        let canonical_url = format!(
-            "{}{}",
-            base,
-            localized_path(&meta.language, logical_path)
-        );
+        let canonical_url = format!("{}{}", base, localized_path(&meta.language, logical_path));
         let rss_url = localized_path(&meta.language, rss_logical_path);
+        let locale = og_locale(&meta.language).to_owned();
+        let locale_alternates = alternates
+            .iter()
+            .filter(|link| link.hreflang != "x-default" && link.hreflang != meta.language)
+            .map(|link| og_locale(&link.hreflang).to_owned())
+            .collect();
+        let social_image = absolute_url(base, hero_image.as_deref().unwrap_or(DEFAULT_OG_IMAGE));
         Self {
             title: format!("{} | {}", page_title, meta.site_name),
             description,
             canonical_url,
             og_type: og_type.to_owned(),
+            og_locale: locale,
+            og_locale_alternates: locale_alternates,
+            og_image: social_image,
+            og_image_alt: page_title.to_owned(),
             published_time: None,
             modified_time: None,
             alternates,
@@ -195,6 +235,8 @@ impl PageHead {
             hero_image,
             hero_title,
             hero_description,
+            json_ld: None,
+            noindex: false,
         }
     }
 }
@@ -431,6 +473,7 @@ pub struct PostRecord {
     pub slug: String,
     pub published_date: Date,
     pub published_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
     pub title: String,
     pub summary_html: String,
     pub body_html: String,
@@ -444,7 +487,7 @@ pub async fn load_post_by_slug(
     language: &str,
 ) -> Result<Option<PostRecord>, String> {
     sqlx::query_as(
-        "SELECT p.id, p.slug, p.published_date, p.published_at,
+        "SELECT p.id, p.slug, p.published_date, p.published_at, p.updated_at,
                 pt.title, pt.summary_html, pt.body_html, pt.toc_html
          FROM posts p
          JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $2
@@ -514,7 +557,12 @@ pub async fn load_tag_cloud(pool: &PgPool, language: &str) -> Result<Vec<TagClou
     .await
     .map_err(|error| format!("database error loading tags: {error}"))?;
 
-    let min = rows.iter().map(|(_, _, count)| *count).min().unwrap_or(1).max(1);
+    let min = rows
+        .iter()
+        .map(|(_, _, count)| *count)
+        .min()
+        .unwrap_or(1)
+        .max(1);
     let max = rows.iter().map(|(_, _, count)| *count).max().unwrap_or(1);
     Ok(rows
         .into_iter()
@@ -586,6 +634,24 @@ pub async fn load_tag_page(
     }))
 }
 
+/// Languages with at least one published post carrying the tag `slug`.
+pub async fn load_tag_languages(pool: &PgPool, slug: &str) -> Result<Vec<String>, String> {
+    let rows: Vec<(String,)> = sqlx::query_as(
+        "SELECT DISTINCT pt.language
+         FROM tags t
+         JOIN post_tags ptg ON ptg.tag_id = t.id
+         JOIN posts p ON p.id = ptg.post_id AND NOT p.is_draft
+         JOIN post_translations pt ON pt.post_id = p.id
+         WHERE t.slug = $1
+         ORDER BY pt.language",
+    )
+    .bind(slug)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| format!("database error loading tag languages {slug}: {error}"))?;
+    Ok(rows.into_iter().map(|(language,)| language).collect())
+}
+
 /// Data needed to render a feed.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct FeedPost {
@@ -594,6 +660,7 @@ pub struct FeedPost {
     pub published_at: OffsetDateTime,
     pub title: String,
     pub summary_html: String,
+    pub tags: Vec<String>,
 }
 
 /// Load posts for a feed, optionally filtered by tag slug.
@@ -604,12 +671,23 @@ pub async fn load_feed_posts(
 ) -> Result<Vec<FeedPost>, String> {
     match tag_slug {
         Some(tag_slug) => sqlx::query_as(
-            "SELECT p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
+            "SELECT p.slug, p.published_date, p.published_at, pt.title, pt.summary_html,
+                    COALESCE(
+                        array_agg(t.name ORDER BY t.name) FILTER (WHERE t.id IS NOT NULL),
+                        ARRAY[]::text[]
+                    ) AS tags
              FROM posts p
              JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
-             JOIN post_tags ptg ON ptg.post_id = p.id
-             JOIN tags t ON t.id = ptg.tag_id
-             WHERE t.slug = $2 AND NOT p.is_draft
+             LEFT JOIN post_tags ptg ON ptg.post_id = p.id
+             LEFT JOIN tags t ON t.id = ptg.tag_id
+             WHERE NOT p.is_draft
+               AND EXISTS (
+                   SELECT 1
+                   FROM post_tags filter_ptg
+                   JOIN tags filter_tag ON filter_tag.id = filter_ptg.tag_id
+                   WHERE filter_ptg.post_id = p.id AND filter_tag.slug = $2
+               )
+             GROUP BY p.id, p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
              ORDER BY p.published_date DESC, p.id DESC",
         )
         .bind(language)
@@ -618,10 +696,17 @@ pub async fn load_feed_posts(
         .await
         .map_err(|error| format!("database error loading feed posts: {error}")),
         None => sqlx::query_as(
-            "SELECT p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
+            "SELECT p.slug, p.published_date, p.published_at, pt.title, pt.summary_html,
+                    COALESCE(
+                        array_agg(t.name ORDER BY t.name) FILTER (WHERE t.id IS NOT NULL),
+                        ARRAY[]::text[]
+                    ) AS tags
              FROM posts p
              JOIN post_translations pt ON pt.post_id = p.id AND pt.language = $1
+             LEFT JOIN post_tags ptg ON ptg.post_id = p.id
+             LEFT JOIN tags t ON t.id = ptg.tag_id
              WHERE NOT p.is_draft
+             GROUP BY p.id, p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
              ORDER BY p.published_date DESC, p.id DESC",
         )
         .bind(language)
@@ -645,4 +730,27 @@ pub async fn post_has_language(
     .fetch_one(pool)
     .await
     .map_err(|error| format!("database error checking translation: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_absolute_urls_and_locales() {
+        assert_eq!(
+            absolute_url("https://example.com/", "/img/x.png"),
+            "https://example.com/img/x.png"
+        );
+        assert_eq!(
+            absolute_url("https://example.com", "img/x.png"),
+            "https://example.com/img/x.png"
+        );
+        assert_eq!(
+            absolute_url("https://example.com", "https://cdn.example/x.png"),
+            "https://cdn.example/x.png"
+        );
+        assert_eq!(og_locale("he"), "he_IL");
+        assert_eq!(og_locale("en"), "en_US");
+    }
 }

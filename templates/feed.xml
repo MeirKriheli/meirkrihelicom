@@ -11,9 +11,12 @@
     <item>
       <title>{{ item.title }}</title>
       <link>{{ item.link }}</link>
-      <guid>{{ item.guid }}</guid>
+      <guid isPermaLink="true">{{ item.guid }}</guid>
       <pubDate>{{ item.pub_date }}</pubDate>
       <description>{{ item.description|safe }}</description>
+      {% for category in item.categories %}
+      <category>{{ category }}</category>
+      {% endfor %}
     </item>
     {% endfor %}
   </channel>

@@ -13,10 +13,10 @@ use lahak::i18n_args;
 use lahak::TemplateResponse;
 
 use super::content::{
-    build_alternates, build_chrome, count_posts, format_date, iso_date, iso_timestamp, load_feed_posts,
-    load_page, load_post_by_slug, load_post_cards, load_post_tags, load_post_translations,
-    load_tag_cloud, load_tag_page, localized_path, page_languages, post_logical_path, Chrome, PageHead,
-    PageRecord, PostCardView, TagCloudView,
+    build_alternates, build_chrome, count_posts, format_date, iso_date, iso_timestamp,
+    load_feed_posts, load_page, load_post_by_slug, load_post_cards, load_post_tags,
+    load_post_translations, load_tag_cloud, load_tag_languages, load_tag_page, localized_path,
+    page_languages, post_logical_path, Chrome, PageHead, PageRecord, PostCardView, TagCloudView,
 };
 use super::markdown::html_to_text;
 
@@ -114,6 +114,124 @@ fn xml_escape(value: &str) -> String {
         .replace('\'', "&apos;")
 }
 
+const SOCIAL_PROFILES: [&str; 3] = [
+    "https://x.com/mkriheli",
+    "https://github.com/MeirKriheli",
+    "https://www.linkedin.com/in/meirkriheli",
+];
+
+/// Serialize JSON-LD for embedding inside a `<script>` element.
+fn json_ld_string(value: &serde_json::Value) -> String {
+    serde_json::to_string(value)
+        .unwrap_or_default()
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026")
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029")
+}
+
+fn home_json_ld(base_url: &str, meta: &TemplateMeta, description: &str) -> String {
+    let base = base_url.trim_end_matches('/');
+    let value = serde_json::json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": format!("{base}/#website"),
+                "url": format!("{base}/"),
+                "name": &meta.site_name,
+                "description": description,
+                "inLanguage": &meta.language
+            },
+            {
+                "@type": "Person",
+                "@id": format!("{base}/#person"),
+                "name": &meta.site_name,
+                "url": format!("{base}/"),
+                "sameAs": SOCIAL_PROFILES
+            }
+        ]
+    });
+    json_ld_string(&value)
+}
+
+fn page_json_ld(base_url: &str, meta: &TemplateMeta, head: &PageHead, schema_type: &str) -> String {
+    let base = base_url.trim_end_matches('/');
+    let value = serde_json::json!({
+        "@context": "https://schema.org",
+        "@type": schema_type,
+        "name": &head.title,
+        "description": &head.description,
+        "url": &head.canonical_url,
+        "inLanguage": &meta.language,
+        "image": &head.og_image,
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": &meta.site_name,
+            "url": format!("{base}/")
+        }
+    });
+    json_ld_string(&value)
+}
+
+fn post_json_ld(
+    base_url: &str,
+    meta: &TemplateMeta,
+    head: &PageHead,
+    title: &str,
+    published: &str,
+    modified: &str,
+) -> String {
+    let base = base_url.trim_end_matches('/');
+    let author = serde_json::json!({
+        "@type": "Person",
+        "name": &meta.site_name,
+        "url": format!("{base}/"),
+        "sameAs": SOCIAL_PROFILES
+    });
+    let mut article = serde_json::json!({
+        "@type": "BlogPosting",
+        "headline": title,
+        "description": &head.description,
+        "url": &head.canonical_url,
+        "mainEntityOfPage": {"@type": "WebPage", "@id": &head.canonical_url},
+        "datePublished": published,
+        "dateModified": modified,
+        "inLanguage": &meta.language,
+        "author": author.clone(),
+        "publisher": author,
+        "image": &head.og_image
+    });
+    if !head.keywords.is_empty() {
+        article["keywords"] = serde_json::json!(&head.keywords);
+    }
+    let value = serde_json::json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            article,
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": meta.fluent("home"),
+                        "item": format!("{}{}", base, localized_path(&meta.language, "/"))
+                    },
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": title,
+                        "item": &head.canonical_url
+                    }
+                ]
+            }
+        ]
+    });
+    json_ld_string(&value)
+}
+
 fn truncate_description(value: String) -> String {
     let mut chars: Vec<char> = value.chars().collect();
     if chars.len() > 200 {
@@ -151,21 +269,17 @@ async fn home_inner(state: AppState, meta: TemplateMeta) -> Result<HomeTemplate,
     let recent = load_post_cards(pool, &meta.language, 5, 0).await?;
     let more = load_post_cards(pool, &meta.language, 4, 5).await?;
 
-    let recent_title = meta.fluent_with_args(
-        "recent-title",
-        i18n_args!("title" => posts_title.as_str()),
-    );
-    let all_posts_label = meta.fluent_with_args(
-        "all-posts",
-        i18n_args!("title" => posts_title.as_str()),
-    );
+    let recent_title =
+        meta.fluent_with_args("recent-title", i18n_args!("title" => posts_title.as_str()));
+    let all_posts_label =
+        meta.fluent_with_args("all-posts", i18n_args!("title" => posts_title.as_str()));
 
     let hero_description = if page.description.trim().is_empty() {
         None
     } else {
         Some(page.description.clone())
     };
-    let head = PageHead::new(
+    let mut head = PageHead::new(
         &meta,
         base_url(&state),
         &page.title,
@@ -179,6 +293,8 @@ async fn home_inner(state: AppState, meta: TemplateMeta) -> Result<HomeTemplate,
         Some(page.title.clone()),
         hero_description,
     );
+    let json_ld = home_json_ld(base_url(&state), &meta, &head.description);
+    head.json_ld = Some(json_ld);
 
     Ok(HomeTemplate {
         meta,
@@ -250,16 +366,17 @@ async fn post_list_inner(
             current: number == page_number,
         });
     }
-    let prev_url = (page_number > 1).then(|| page_url_for(&meta.language, page_number as usize - 1));
-    let next_url = (page_number < total_pages)
-        .then(|| page_url_for(&meta.language, page_number as usize + 1));
+    let prev_url =
+        (page_number > 1).then(|| page_url_for(&meta.language, page_number as usize - 1));
+    let next_url =
+        (page_number < total_pages).then(|| page_url_for(&meta.language, page_number as usize + 1));
 
     let hero_description = if page.description.trim().is_empty() {
         None
     } else {
         Some(page.description.clone())
     };
-    let head = PageHead::new(
+    let mut head = PageHead::new(
         &meta,
         base_url(&state),
         &page.title,
@@ -273,6 +390,8 @@ async fn post_list_inner(
         Some(page.title.clone()),
         hero_description,
     );
+    let json_ld = page_json_ld(base_url(&state), &meta, &head, "CollectionPage");
+    head.json_ld = Some(json_ld);
 
     Ok(PostListTemplate {
         meta,
@@ -312,7 +431,10 @@ async fn post_detail_inner(
         .ok_or(SiteError::NotFound)?;
     let logical_path = post_logical_path(post.published_date, &post.slug);
     if post.published_date.year() != year || post.published_date.month() as u32 != month {
-        return Ok(permanent_redirect(&localized_path(&meta.language, &logical_path)));
+        return Ok(permanent_redirect(&localized_path(
+            &meta.language,
+            &logical_path,
+        )));
     }
 
     let translations = load_post_translations(pool, post.id).await?;
@@ -346,19 +468,21 @@ async fn post_detail_inner(
     let encoded_title = encode_component(&post.title);
     let share_twitter_url =
         format!("https://twitter.com/share?url={encoded_url}&text={encoded_title}");
-    let share_linkedin_url =
-        format!("https://www.linkedin.com/shareArticle?mini=true&url={encoded_url}&title={encoded_title}");
+    let share_linkedin_url = format!(
+        "https://www.linkedin.com/shareArticle?mini=true&url={encoded_url}&title={encoded_title}"
+    );
 
     let keywords = tags
         .iter()
         .map(|tag| tag.name.as_str())
         .collect::<Vec<_>>()
         .join(", ");
+    let description = truncate_description(html_to_text(&post.summary_html));
     let mut head = PageHead::new(
         &meta,
         base_url(&state),
         &post.title,
-        truncate_description(html_to_text(&post.summary_html)),
+        description,
         &logical_path,
         "article",
         build_alternates(base_url(&state), &paths),
@@ -368,8 +492,19 @@ async fn post_detail_inner(
         None,
         None,
     );
-    head.published_time = Some(iso_timestamp(post.published_at));
-    head.modified_time = Some(iso_timestamp(post.published_at));
+    let published_iso = iso_timestamp(post.published_at);
+    let modified_iso = iso_timestamp(post.updated_at);
+    head.published_time = Some(published_iso.clone());
+    head.modified_time = Some(modified_iso.clone());
+    let json_ld = post_json_ld(
+        base_url(&state),
+        &meta,
+        &head,
+        &post.title,
+        &published_iso,
+        &modified_iso,
+    );
+    head.json_ld = Some(json_ld);
 
     let date_display = format_date(post.published_date, &meta.language);
     let iso_date_value = iso_date(post.published_date);
@@ -436,7 +571,7 @@ async fn page_detail_inner(
     } else {
         Some(page.description.clone())
     };
-    let head = PageHead::new(
+    let mut head = PageHead::new(
         &meta,
         base_url(&state),
         &page.title,
@@ -450,6 +585,8 @@ async fn page_detail_inner(
         Some(page.title.clone()),
         hero_description,
     );
+    let json_ld = page_json_ld(base_url(&state), &meta, &head, "WebPage");
+    head.json_ld = Some(json_ld);
     Ok(PageTemplate {
         meta,
         chrome,
@@ -484,7 +621,7 @@ async fn tags_index_inner(
     } else {
         Some(page.description.clone())
     };
-    let head = PageHead::new(
+    let mut head = PageHead::new(
         &meta,
         base_url(&state),
         &page.title,
@@ -498,6 +635,8 @@ async fn tags_index_inner(
         Some(page.title.clone()),
         hero_description,
     );
+    let json_ld = page_json_ld(base_url(&state), &meta, &head, "CollectionPage");
+    head.json_ld = Some(json_ld);
     Ok(TagsIndexTemplate {
         meta,
         chrome,
@@ -526,17 +665,15 @@ async fn tag_detail_inner(
         .await?
         .ok_or(SiteError::NotFound)?;
     let tags_index_page = load_page(pool, "tags", &meta.language).await?;
+    let tag_languages = load_tag_languages(pool, &slug).await?;
     let logical_path = format!("/tags/{slug}/");
-    let mut paths = HashMap::new();
-    for language in super::content::LANGUAGES {
-        paths.insert(language, logical_path.clone());
-    }
+    let paths = language_path_map(&tag_languages, &logical_path);
     let chrome = build_chrome(pool, &meta, Some("tags"), &paths).await?;
     let intro = meta.fluent_with_args(
         "tag-intro",
         i18n_args!("name" => tag_page.tag.name.as_str()),
     );
-    let head = PageHead::new(
+    let mut head = PageHead::new(
         &meta,
         base_url(&state),
         &tag_page.tag.name,
@@ -550,6 +687,14 @@ async fn tag_detail_inner(
         Some(tag_page.tag.name.clone()),
         None,
     );
+    if !tag_languages
+        .iter()
+        .any(|language| language == &meta.language)
+    {
+        head.noindex = true;
+    }
+    let json_ld = page_json_ld(base_url(&state), &meta, &head, "CollectionPage");
+    head.json_ld = Some(json_ld);
     Ok(TagTemplate {
         meta,
         chrome,
@@ -686,11 +831,9 @@ async fn feed_inner(
                 title: post.title,
                 link: link.clone(),
                 guid: link,
-                pub_date: post
-                    .published_at
-                    .format(&Rfc2822)
-                    .unwrap_or_default(),
+                pub_date: post.published_at.format(&Rfc2822).unwrap_or_default(),
                 description: xml_escape(&post.summary_html),
+                categories: post.tags,
             }
         })
         .collect();
@@ -744,22 +887,27 @@ async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
     let mut urls = Vec::new();
 
     // Pages and special routes.
-    let page_rows: Vec<(String, String, String)> = sqlx::query_as(
-        "SELECT p.slug, p.kind, pt.language
+    let page_rows: Vec<(String, String, String, OffsetDateTime)> = sqlx::query_as(
+        "SELECT p.slug, p.kind, pt.language, p.updated_at
          FROM pages p JOIN page_translations pt ON pt.page_id = p.id
          ORDER BY p.id, pt.language",
     )
     .fetch_all(&state.db_pool)
     .await
     .map_err(|error| format!("database error loading sitemap pages: {error}"))?;
-    let mut pages: BTreeMap<String, (String, Vec<String>)> = BTreeMap::new();
-    for (slug, kind, language) in page_rows {
-        let entry = pages.entry(slug).or_insert_with(|| (kind, Vec::new()));
-        if !entry.1.contains(&language) {
-            entry.1.push(language);
+    let mut pages: BTreeMap<String, (String, OffsetDateTime, Vec<String>)> = BTreeMap::new();
+    for (slug, kind, language, updated_at) in page_rows {
+        let entry = pages
+            .entry(slug)
+            .or_insert_with(|| (kind, updated_at, Vec::new()));
+        if updated_at > entry.1 {
+            entry.1 = updated_at;
+        }
+        if !entry.2.contains(&language) {
+            entry.2.push(language);
         }
     }
-    for (slug, (kind, languages)) in pages {
+    for (slug, (kind, updated_at, languages)) in pages {
         let logical = match kind.as_str() {
             "home" => "/".to_owned(),
             "posts_index" => "/posts/".to_owned(),
@@ -767,26 +915,50 @@ async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
             "talks" => "/talks/".to_owned(),
             _ => format!("/{slug}/"),
         };
-        push_sitemap_urls(&mut urls, &base, &language_path_map(&languages, &logical), None);
+        push_sitemap_urls(
+            &mut urls,
+            &base,
+            &language_path_map(&languages, &logical),
+            Some(iso_timestamp(updated_at)),
+        );
     }
 
-    // Tags (available in both languages).
-    let tags: Vec<String> = sqlx::query_scalar("SELECT slug FROM tags ORDER BY slug")
-        .fetch_all(&state.db_pool)
-        .await
-        .map_err(|error| format!("database error loading sitemap tags: {error}"))?;
-    for slug in tags {
-        let logical = format!("/tags/{slug}/");
-        let mut paths = HashMap::new();
-        for language in super::content::LANGUAGES {
-            paths.insert(language, logical.clone());
+    // Tags, limited to languages that actually have published posts.
+    let tag_rows: Vec<(String, String, OffsetDateTime)> = sqlx::query_as(
+        "SELECT t.slug, pt.language, MAX(GREATEST(p.updated_at, t.updated_at))
+         FROM tags t
+         JOIN post_tags ptg ON ptg.tag_id = t.id
+         JOIN posts p ON p.id = ptg.post_id AND NOT p.is_draft
+         JOIN post_translations pt ON pt.post_id = p.id
+         GROUP BY t.slug, pt.language
+         ORDER BY t.slug, pt.language",
+    )
+    .fetch_all(&state.db_pool)
+    .await
+    .map_err(|error| format!("database error loading sitemap tags: {error}"))?;
+    let mut tags: BTreeMap<String, (OffsetDateTime, Vec<String>)> = BTreeMap::new();
+    for (slug, language, updated_at) in tag_rows {
+        let entry = tags.entry(slug).or_insert_with(|| (updated_at, Vec::new()));
+        if updated_at > entry.0 {
+            entry.0 = updated_at;
         }
-        push_sitemap_urls(&mut urls, &base, &paths, None);
+        if !entry.1.contains(&language) {
+            entry.1.push(language);
+        }
+    }
+    for (slug, (updated_at, languages)) in tags {
+        let logical = format!("/tags/{slug}/");
+        push_sitemap_urls(
+            &mut urls,
+            &base,
+            &language_path_map(&languages, &logical),
+            Some(iso_timestamp(updated_at)),
+        );
     }
 
     // Posts.
-    let post_rows: Vec<(String, Date, String)> = sqlx::query_as(
-        "SELECT p.slug, p.published_date, pt.language
+    let post_rows: Vec<(String, Date, OffsetDateTime, String)> = sqlx::query_as(
+        "SELECT p.slug, p.published_date, p.updated_at, pt.language
          FROM posts p JOIN post_translations pt ON pt.post_id = p.id
          WHERE NOT p.is_draft
          ORDER BY p.published_date DESC, p.id DESC",
@@ -794,20 +966,25 @@ async fn sitemap_inner(state: AppState) -> Result<String, SiteError> {
     .fetch_all(&state.db_pool)
     .await
     .map_err(|error| format!("database error loading sitemap posts: {error}"))?;
-    let mut posts: BTreeMap<String, (Date, Vec<String>)> = BTreeMap::new();
-    for (slug, date, language) in post_rows {
-        let entry = posts.entry(slug).or_insert_with(|| (date, Vec::new()));
-        if !entry.1.contains(&language) {
-            entry.1.push(language);
+    let mut posts: BTreeMap<String, (Date, OffsetDateTime, Vec<String>)> = BTreeMap::new();
+    for (slug, date, updated_at, language) in post_rows {
+        let entry = posts
+            .entry(slug)
+            .or_insert_with(|| (date, updated_at, Vec::new()));
+        if updated_at > entry.1 {
+            entry.1 = updated_at;
+        }
+        if !entry.2.contains(&language) {
+            entry.2.push(language);
         }
     }
-    for (slug, (date, languages)) in posts {
+    for (slug, (date, updated_at, languages)) in posts {
         let logical = post_logical_path(date, &slug);
         push_sitemap_urls(
             &mut urls,
             &base,
             &language_path_map(&languages, &logical),
-            Some(iso_date(date)),
+            Some(iso_timestamp(updated_at)),
         );
     }
 
@@ -846,10 +1023,7 @@ fn push_sitemap_urls(
 /// Render `/robots.txt`.
 pub async fn robots(State(state): State<AppState>) -> Response {
     let production = state.settings.application.production;
-    let sitemap_url = format!(
-        "{}/sitemap.xml",
-        base_url(&state).trim_end_matches('/')
-    );
+    let sitemap_url = format!("{}/sitemap.xml", base_url(&state).trim_end_matches('/'));
     let template = RobotsTemplate {
         allow: production,
         sitemap_url,
@@ -976,6 +1150,7 @@ struct FeedItemView {
     guid: String,
     pub_date: String,
     description: String,
+    categories: Vec<String>,
 }
 
 #[derive(Template)]
@@ -1013,4 +1188,20 @@ struct SitemapTemplate {
 struct RobotsTemplate {
     allow: bool,
     sitemap_url: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_ld_escapes_html_sensitive_characters() {
+        let value = serde_json::json!({"title": "</script><b>&\u{2028}"});
+        let rendered = json_ld_string(&value);
+        assert!(!rendered.contains('<'));
+        assert!(!rendered.contains('>'));
+        assert!(!rendered.contains('&'));
+        assert!(!rendered.contains('\u{2028}'));
+        assert!(rendered.contains("\\u003c/script\\u003e"));
+    }
 }
