@@ -817,6 +817,14 @@ html[dir="rtl"] .toc-level-3 {
 }
 
 /* Responsive tweaks */
+
+/* Pico's xxl breakpoint widens .container to 1450px; keep it capped at 1200px. */
+@media (min-width: 1536px) {
+  .container {
+    max-width: 1200px;
+  }
+}
+
 @media (max-width: 768px) {
   .site-header nav {
     display: grid;
