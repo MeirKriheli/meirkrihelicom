@@ -12,3 +12,6 @@ pagination = עימוד
 previous-page = הקודם
 next-page = הבא
 home = בית
+theme-toggle = החלפת ערכת נושא
+theme-switch-to-light = מעבר לתצוגה בהירה
+theme-switch-to-dark = מעבר לתצוגה כהה

@@ -12,3 +12,6 @@ pagination = Pagination
 previous-page = Previous
 next-page = Next
 home = Home
+theme-toggle = Toggle color theme
+theme-switch-to-light = Switch to light theme
+theme-switch-to-dark = Switch to dark theme

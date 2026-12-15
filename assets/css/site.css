@@ -43,37 +43,125 @@
 
   --pico-font-family: Alef, Arial, sans-serif;
   --pico-font-size: 106.25%;
-  --pico-background-color: var(--base3);
-  --pico-color: var(--base01);
-  --pico-primary: var(--orange);
-  --pico-primary-hover: var(--red);
-  --pico-primary-focus: rgba(203, 75, 22, 0.25);
-  --pico-primary-underline: rgba(203, 75, 22, 0.5);
-  --pico-muted-color: var(--base00);
-  --pico-muted-border-color: rgba(88, 110, 117, 0.2);
-  --pico-card-background-color: var(--base3-lighten);
+}
+
+/* Solarized light tokens: default, explicit light, and system light. */
+:root,
+:root[data-theme="light"],
+:root:not([data-theme="dark"]) {
+  color-scheme: light;
+  --site-bg: var(--base3);
+  --site-bg-pattern: url("/img/body_bg.png");
+  --site-text: var(--base01);
+  --site-muted: var(--base00);
+  --site-accent: var(--orange);
+  --site-accent-hover: var(--red);
+  --site-focus: rgba(203, 75, 22, 0.25);
+  --site-underline: rgba(203, 75, 22, 0.5);
+  --site-surface: var(--base3-lighten);
+  --site-border: rgba(88, 110, 117, 0.22);
+  --site-border-strong: rgba(88, 110, 117, 0.35);
+  --site-header-bg: var(--base03);
+  --site-header-text: var(--base1);
+  --site-nav-active: var(--orange);
+  --site-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --site-code-bg: var(--base03);
+  --site-code-inline-bg: rgba(0, 43, 54, 0.08);
+  --site-footer-bg: var(--orange);
+  --site-footer-text: var(--base3);
+
+  --pico-background-color: var(--site-bg);
+  --pico-color: var(--site-text);
+  --pico-primary: var(--site-accent);
+  --pico-primary-hover: var(--site-accent-hover);
+  --pico-primary-focus: var(--site-focus);
+  --pico-primary-underline: var(--site-underline);
+  --pico-muted-color: var(--site-muted);
+  --pico-muted-border-color: var(--site-border);
+  --pico-border-color: var(--site-border);
+  --pico-card-background-color: var(--site-surface);
+  --pico-card-sectioning-background-color: var(--site-surface);
+  --pico-card-border-color: var(--site-border);
+  --pico-card-box-shadow: var(--site-card-shadow);
+  --pico-code-background-color: var(--site-code-bg);
+  --pico-code-color: var(--base1);
+  --pico-form-element-background-color: var(--site-surface);
+  --pico-form-element-border-color: var(--site-border);
+  --pico-form-element-active-border-color: var(--site-accent);
+  --pico-form-element-focus-color: var(--site-accent);
+  --pico-form-element-color: var(--site-text);
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --site-bg: var(--base03);
+    --site-bg-pattern: none;
+    --site-text: var(--base1);
+    --site-muted: var(--base0);
+    --site-accent: #f97b2f;
+    --site-accent-hover: #fd9a4b;
+    --site-focus: rgba(249, 123, 47, 0.3);
+    --site-underline: rgba(249, 123, 47, 0.5);
+    --site-surface: var(--base02);
+    --site-border: rgba(147, 161, 161, 0.22);
+    --site-border-strong: rgba(147, 161, 161, 0.42);
+    --site-header-bg: var(--base02);
+    --site-header-text: var(--base1);
+    --site-nav-active: #fd9a4b;
+    --site-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    --site-code-bg: var(--base02);
+    --site-code-inline-bg: rgba(147, 161, 161, 0.12);
+    --site-footer-bg: var(--orange);
+    --site-footer-text: var(--base3);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --site-bg: var(--base03);
+  --site-bg-pattern: none;
+  --site-text: var(--base1);
+  --site-muted: var(--base0);
+  --site-accent: #f97b2f;
+  --site-accent-hover: #fd9a4b;
+  --site-focus: rgba(249, 123, 47, 0.3);
+  --site-underline: rgba(249, 123, 47, 0.5);
+  --site-surface: var(--base02);
+  --site-border: rgba(147, 161, 161, 0.22);
+  --site-border-strong: rgba(147, 161, 161, 0.42);
+  --site-header-bg: var(--base02);
+  --site-header-text: var(--base1);
+  --site-nav-active: #fd9a4b;
+  --site-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  --site-code-bg: var(--base02);
+  --site-code-inline-bg: rgba(147, 161, 161, 0.12);
+  --site-footer-bg: var(--orange);
+  --site-footer-text: var(--base3);
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--site-bg);
 }
 
 body.solarized {
-  background: var(--base3) url("/img/body_bg.png");
-  color: var(--base01);
+  background-color: var(--site-bg);
+  background-image: var(--site-bg-pattern);
+  color: var(--site-text);
 }
 
 a {
-  color: var(--orange);
+  color: var(--site-accent);
 }
 
 a:hover,
 a:focus {
-  color: var(--red);
+  color: var(--site-accent-hover);
 }
 
 h1, h2, h3, h4, h5, h6 {
-  color: var(--orange);
+  color: var(--site-accent);
 }
 
 code, pre, kbd, samp {
@@ -82,8 +170,8 @@ code, pre, kbd, samp {
 }
 
 code {
-  color: var(--base01);
-  background: rgba(0, 43, 54, 0.08);
+  color: var(--site-text);
+  background: var(--site-code-inline-bg);
   padding: 0.1em 0.3em;
   border-radius: 0.2rem;
   unicode-bidi: embed;
@@ -91,8 +179,8 @@ code {
 
 /* Header and hero */
 .site-header {
-  background: var(--base03);
-  color: var(--base1);
+  background: var(--site-header-bg);
+  color: var(--site-header-text);
   box-shadow: 0 5px 8px rgba(0, 0, 0, 0.35);
   margin-bottom: 2rem;
 }
@@ -105,20 +193,20 @@ code {
 }
 
 .site-header nav a {
-  color: var(--base1);
+  color: var(--site-header-text);
   text-decoration: none;
 }
 
 .site-header nav a:hover,
 .site-header nav a:focus,
 .site-header nav a[aria-current="page"] {
-  color: var(--orange);
+  color: var(--site-nav-active);
 }
 
 .site-header .site-title {
   font-size: 1.5rem;
   font-weight: 400;
-  color: var(--base1);
+  color: var(--site-header-text);
 }
 
 .site-header .site-nav,
@@ -128,9 +216,76 @@ code {
 
 .site-languages a {
   font-size: 0.9rem;
-  border: 1px solid rgba(147, 161, 161, 0.35);
+  border: 1px solid var(--site-border-strong);
   border-radius: 2rem;
   padding: 0.1rem 0.55rem;
+}
+
+/* Theme selector */
+.theme-selector {
+  display: inline-flex;
+  align-items: center;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--site-border-strong);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-header-text);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus {
+  border-color: var(--site-nav-active);
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-nav-active);
+}
+
+.theme-toggle:focus-visible {
+  outline: var(--pico-outline-width) solid var(--pico-primary-focus);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.theme-toggle .icon-moon {
+  display: none;
+}
+
+:root[data-theme="light"] .theme-toggle .icon-sun {
+  display: none;
+}
+
+:root[data-theme="light"] .theme-toggle .icon-moon {
+  display: block;
+}
+
+@media only screen and (prefers-color-scheme: light) {
+  :root:not([data-theme]) .theme-toggle .icon-sun {
+    display: none;
+  }
+
+  :root:not([data-theme]) .theme-toggle .icon-moon {
+    display: block;
+  }
+}
+
+html:not(.js) .theme-toggle {
+  display: none;
 }
 
 .site-header.has-hero {
@@ -199,6 +354,34 @@ main {
   padding-bottom: 3rem;
 }
 
+/* Use Pico's card component only where we want an actual card. */
+main > article.post,
+main > article.page,
+main > article.home-intro {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+main > article.post > header,
+main > article.post > footer,
+main > article.page > header {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+main > article.post > header {
+  border-bottom: 0;
+}
+
+main > article.post > footer {
+  border-top: 0;
+}
+
 .home-intro {
   padding: 1.5rem 0 1.5rem 3rem;
   background: url("/img/meir_ltr.png") 0 0.35rem no-repeat;
@@ -217,16 +400,17 @@ html[dir="rtl"] .home-intro {
 }
 
 .post-card {
-  background: var(--base3-lighten);
-  border: 1px solid var(--pico-muted-border-color);
+  margin: 0;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
   border-radius: 0.5rem;
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--site-card-shadow);
 }
 
 .post-card time {
   display: block;
-  color: var(--base00);
+  color: var(--site-muted);
   font-size: 0.9rem;
   margin-bottom: 0.25rem;
 }
@@ -272,7 +456,7 @@ html[dir="rtl"] .home-intro {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
-  color: var(--base00);
+  color: var(--site-muted);
   font-size: 0.95rem;
   margin-bottom: 1.5rem;
 }
@@ -334,7 +518,7 @@ figcaption h4 {
 }
 
 blockquote {
-  border-left: 4px solid #ccc;
+  border-left: 4px solid var(--site-border-strong);
   margin-left: 0;
   padding-left: 1rem;
   font-size: 0.95em;
@@ -342,7 +526,7 @@ blockquote {
 
 html[dir="rtl"] blockquote {
   border-left: 0 none;
-  border-right: 4px solid #ccc;
+  border-right: 4px solid var(--site-border-strong);
   margin-left: 1rem;
   margin-right: 0;
   padding-left: 0;
@@ -351,8 +535,9 @@ html[dir="rtl"] blockquote {
 
 /* Code blocks (syntax.css supplies token colors) */
 .highlight {
-  background: var(--base03);
+  background: var(--site-code-bg);
   color: var(--base1);
+  border: 1px solid var(--site-border);
   border-radius: 0.45rem;
   padding: 1rem;
   overflow-x: auto;
@@ -393,8 +578,8 @@ html[dir="rtl"] blockquote {
 }
 
 .toc-box {
-  background: var(--base3-lighten);
-  border: 1px solid var(--pico-muted-border-color);
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
   border-radius: 0.45rem;
   padding: 0.75rem 1.25rem;
   margin: 1.5rem 0;
@@ -425,17 +610,17 @@ html[dir="rtl"] .toc-level-3 {
 .tag-pills a,
 .tag-pill {
   display: inline-block;
-  border: 1px solid var(--orange);
+  border: 1px solid var(--site-accent);
   border-radius: 2rem;
   padding: 0.15rem 0.85rem;
   text-decoration: none;
   font-size: 0.95rem;
-  color: var(--orange);
+  color: var(--site-accent);
 }
 
 .tag-pills a:hover,
 .tag-pill:hover {
-  background: var(--orange);
+  background: var(--site-accent);
   color: var(--base3);
 }
 
@@ -456,7 +641,7 @@ html[dir="rtl"] .toc-level-3 {
 .tag-size-5 { font-size: 2.1rem; }
 
 .tag-pill sup {
-  color: var(--base00);
+  color: var(--site-muted);
   margin-inline-start: 0.15rem;
 }
 
@@ -471,7 +656,7 @@ html[dir="rtl"] .toc-level-3 {
 }
 
 .post-footer {
-  border-top: 1px solid var(--pico-muted-border-color);
+  border-top: 1px solid var(--site-border);
   padding-top: 0.5rem;
 }
 
@@ -484,11 +669,12 @@ html[dir="rtl"] .toc-level-3 {
 }
 
 .talk-card {
-  background: var(--base3-lighten);
-  border: 1px solid var(--pico-muted-border-color);
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
   border-radius: 0.5rem;
   padding: 1rem;
   margin: 0;
+  box-shadow: var(--site-card-shadow);
 }
 
 .talk-card h2 {
@@ -517,27 +703,27 @@ html[dir="rtl"] .toc-level-3 {
   display: inline-block;
   padding: 0.25rem 0.7rem;
   border-radius: 0.3rem;
-  border: 1px solid var(--pico-muted-border-color);
+  border: 1px solid var(--site-border);
   text-decoration: none;
 }
 
 .pagination .current {
-  background: var(--base03);
-  color: var(--base3);
-  border-color: var(--base03);
+  background: var(--site-accent);
+  color: var(--base03);
+  border-color: var(--site-accent);
 }
 
 /* Footer */
 .site-footer {
   margin-top: 2rem;
-  background: var(--orange);
-  color: var(--base3);
+  background: var(--site-footer-bg);
+  color: var(--site-footer-text);
   box-shadow: inset 0 5px 5px rgba(0, 0, 0, 0.3);
   padding: 1.25rem 0;
 }
 
 .site-footer a {
-  color: var(--base3);
+  color: var(--site-footer-text);
   text-decoration: none;
 }
 

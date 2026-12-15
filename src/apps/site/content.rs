@@ -101,6 +101,9 @@ pub struct Labels {
     pub pagination: String,
     pub previous_page: String,
     pub next_page: String,
+    pub theme_toggle: String,
+    pub theme_switch_light: String,
+    pub theme_switch_dark: String,
 }
 
 /// Navigation entry.
@@ -288,6 +291,9 @@ pub async fn build_chrome(
             pagination: meta.fluent("pagination"),
             previous_page: meta.fluent("previous-page"),
             next_page: meta.fluent("next-page"),
+            theme_toggle: meta.fluent("theme-toggle"),
+            theme_switch_light: meta.fluent("theme-switch-to-light"),
+            theme_switch_dark: meta.fluent("theme-switch-to-dark"),
         },
     })
 }
