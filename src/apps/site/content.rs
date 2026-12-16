@@ -121,7 +121,6 @@ pub fn iso_timestamp(timestamp: OffsetDateTime) -> String {
 #[derive(Clone, Debug, Default)]
 pub struct Labels {
     pub read_more: String,
-    pub more: String,
     pub translations: String,
     pub image_credits: String,
     pub comments_noscript: String,
@@ -339,7 +338,6 @@ pub async fn build_chrome(
         current_year: OffsetDateTime::now_utc().year(),
         labels: Labels {
             read_more: meta.fluent("read-more"),
-            more: meta.fluent("more"),
             translations: meta.fluent("translations"),
             image_credits: meta.fluent("image-credits"),
             comments_noscript: meta.fluent("comments-noscript"),

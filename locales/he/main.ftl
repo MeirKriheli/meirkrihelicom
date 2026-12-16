@@ -1,7 +1,6 @@
 language-en = English
 language-he = עברית
 read-more = קראו עוד
-more = עוד
 recent-title = לאחרונה ב{$title}
 all-posts = כל ה{$title}
 translations = תרגומים

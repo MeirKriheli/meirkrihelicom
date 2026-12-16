@@ -490,21 +490,8 @@ html[dir="rtl"] .home-intro {
   margin-top: 0.35rem;
 }
 
-.more-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  list-style: none;
-  padding: 0;
-}
-
-.more-list li {
-  list-style: none;
-  margin: 0;
-}
-
-.more-list a {
-  font-weight: 500;
+.all-posts-link {
+  margin-top: 1.5rem;
 }
 
 /* Posts */

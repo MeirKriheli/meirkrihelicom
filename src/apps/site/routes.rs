@@ -351,8 +351,7 @@ async fn home_inner(state: AppState, meta: TemplateMeta) -> Result<HomeTemplate,
         .as_ref()
         .map(|page| page.title.clone())
         .unwrap_or_else(|| "Blog".to_owned());
-    let recent = load_post_cards(pool, &meta.language, 5, 0).await?;
-    let more = load_post_cards(pool, &meta.language, 4, 5).await?;
+    let recent = load_post_cards(pool, &meta.language, 6, 0).await?;
 
     let recent_title =
         meta.fluent_with_args("recent-title", i18n_args!("title" => posts_title.as_str()));
@@ -387,7 +386,6 @@ async fn home_inner(state: AppState, meta: TemplateMeta) -> Result<HomeTemplate,
         head,
         body_html: page.body_html,
         recent,
-        more,
         recent_title,
         all_posts_label,
     })
@@ -1283,7 +1281,6 @@ pub struct HomeTemplate {
     head: PageHead,
     body_html: String,
     recent: Vec<PostCardView>,
-    more: Vec<PostCardView>,
     recent_title: String,
     all_posts_label: String,
 }

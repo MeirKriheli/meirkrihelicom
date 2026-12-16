@@ -1,7 +1,6 @@
 language-en = English
 language-he = עברית
 read-more = read more
-more = More
 recent-title = Recent {$title}
 all-posts = All {$title}
 translations = Translations
