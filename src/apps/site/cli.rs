@@ -46,12 +46,14 @@ impl CliCommandHandler for SiteCliHandler {
                 match import_hugo_content(&pool, &content_dir).await {
                     Ok(stats) => {
                         println!(
-                            "Imported {} posts ({} translations), {} tags, {} pages ({} translations)",
+                            "Imported {} posts ({} translations), {} tags, {} pages ({} translations), {} talks ({} translations)",
                             stats.posts,
                             stats.post_translations,
                             stats.tags,
                             stats.pages,
-                            stats.page_translations
+                            stats.page_translations,
+                            stats.talks,
+                            stats.talk_translations
                         );
                     }
                     Err(error) => {

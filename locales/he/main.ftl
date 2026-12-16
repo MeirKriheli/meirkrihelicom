@@ -30,9 +30,13 @@ back-home = חזרה לדף הבית
 copy-code = העתקת קוד
 copied = הועתק
 copy-failed = העתקה נכשלה
+talk-view = צפיה
+talk-image-alt = מצגת: {$title}
 
 # Admin content labels
 Content = תוכן
+Talk = הרצאה
+Talks = הרצאות
 Post = פוסט
 Posts = פוסטים
 Page = עמוד
@@ -71,3 +75,8 @@ menu-order = סדר בתפריט
 show-in-menu = הצג בתפריט
 name = שם
 posts = פוסטים
+talk-details = פרטי הרצאה
+talk-url = כתובת המצגת
+thumbnail-url = כתובת תמונה ממוזערת
+position = מיקום
+position-optional = מיקום (אופציונלי; מספר גבוה קודם, ריק יציג אותו ראשון)

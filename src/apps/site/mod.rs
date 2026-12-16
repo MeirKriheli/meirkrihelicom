@@ -96,14 +96,15 @@ pub fn register() -> AppRegistration {
         .with_cli(cli::get_commands(), cli::SiteCliHandler)
         .with_translations(&*i18n::LOCALES)
         .with_static_assets::<SiteAssets>()
-        .with_model_permissions(["post", "page", "tag"])
+        .with_model_permissions(["post", "page", "tag", "talk"])
         .with_check(crate::security::DefaultAdminUrlCheck);
 
     #[cfg(feature = "admin")]
     let registration = registration
         .with_admin_module(lahak::admin::crud::<admin::posts::PostAdmin>())
         .with_admin_module(lahak::admin::crud::<admin::pages::PageAdmin>())
-        .with_admin_module(lahak::admin::crud::<admin::tags::TagAdmin>());
+        .with_admin_module(lahak::admin::crud::<admin::tags::TagAdmin>())
+        .with_admin_module(lahak::admin::crud::<admin::talks::TalkAdmin>());
 
     registration
 }

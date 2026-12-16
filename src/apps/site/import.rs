@@ -8,7 +8,7 @@ use sqlx::PgPool;
 use time::macros::format_description;
 use time::{Date, OffsetDateTime, PrimitiveDateTime};
 
-use super::markdown::{render_markdown, render_summary, sanitize_content};
+use super::markdown::{html_to_text, render_markdown, render_summary, sanitize_content};
 
 /// Summary of an import run.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +23,10 @@ pub struct ImportStats {
     pub pages: usize,
     /// Number of page translations inserted or updated.
     pub page_translations: usize,
+    /// Number of talks inserted or updated.
+    pub talks: usize,
+    /// Number of talk translations inserted or updated.
+    pub talk_translations: usize,
 }
 
 #[derive(Debug)]
@@ -122,6 +126,31 @@ struct PrePage {
     docs: BTreeMap<String, SourceDoc>,
 }
 
+#[derive(Debug)]
+struct PreTalk {
+    name: String,
+    url: String,
+    image: String,
+    position: i32,
+    translations: BTreeMap<String, (String, String)>,
+}
+
+#[derive(Debug)]
+struct LegacyTalkEntry {
+    name: String,
+    url: String,
+    image: String,
+    title: String,
+    description: String,
+    position: i32,
+}
+
+#[derive(Debug)]
+struct ConvertedTalksPage {
+    intro_html: String,
+    talks: Vec<LegacyTalkEntry>,
+}
+
 const LANGUAGES: [&str; 2] = ["he", "en"];
 
 /// Import the legacy Hugo content tree into the database.
@@ -182,6 +211,39 @@ pub async fn import_hugo_content(
     }
     reference_urls.insert("posts".to_owned(), "/posts/".to_owned());
     reference_urls.insert("tags".to_owned(), "/tags/".to_owned());
+
+    let mut legacy_talks: Vec<PreTalk> = Vec::new();
+    let mut talks_intro_by_lang: HashMap<String, String> = HashMap::new();
+    for page in &pages {
+        if page.kind != "talks" {
+            continue;
+        }
+        for (language, doc) in &page.docs {
+            let converted = convert_talks_page(&doc.body, language, &reference_urls)?;
+            talks_intro_by_lang.insert(language.clone(), converted.intro_html);
+            for entry in converted.talks {
+                if let Some(existing) = legacy_talks.iter_mut().find(|talk| talk.name == entry.name)
+                {
+                    existing.translations.insert(
+                        language.clone(),
+                        (entry.title, entry.description),
+                    );
+                } else {
+                    legacy_talks.push(PreTalk {
+                        name: entry.name,
+                        url: entry.url,
+                        image: entry.image,
+                        position: entry.position,
+                        translations: BTreeMap::from([(
+                            language.clone(),
+                            (entry.title, entry.description),
+                        )]),
+                    });
+                }
+            }
+        }
+    }
+    legacy_talks.sort_by_key(|talk| (talk.position, talk.name.clone()));
 
     for post in &posts {
         let is_draft = post.docs.values().any(|doc| doc.bool("draft"));
@@ -296,7 +358,12 @@ pub async fn import_hugo_content(
                 .ok_or_else(|| format!("page {} ({language}) has no title", page.slug))?;
             let description = doc.str("description").unwrap_or_default();
             let body_source = match page.body_format {
-                "html" => convert_talks_html(&doc.body, language, &reference_urls)?,
+                "html" if page.kind == "talks" => talks_intro_by_lang
+                    .get(language)
+                    .cloned()
+                    .ok_or_else(|| {
+                        format!("talks page {} ({language}) has no intro", page.slug)
+                    })?,
                 _ => convert_markdown(&doc.body, language, &reference_urls),
             };
             let body_html = match page.body_format {
@@ -326,6 +393,49 @@ pub async fn import_hugo_content(
             stats.page_translations += 1;
         }
         stats.pages += 1;
+    }
+
+    for talk in &legacy_talks {
+        let talk_id: i64 = sqlx::query_scalar(
+            "INSERT INTO talks (slug, talk_url, thumbnail_url, position)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (slug) DO UPDATE SET
+                talk_url = EXCLUDED.talk_url,
+                thumbnail_url = EXCLUDED.thumbnail_url,
+                position = EXCLUDED.position,
+                updated_at = now()
+             RETURNING id",
+        )
+        .bind(&talk.name)
+        .bind(&talk.url)
+        .bind(&talk.image)
+        .bind(talk.position)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| format!("database error importing talk {}: {error}", talk.name))?;
+        for (language, (title, description)) in &talk.translations {
+            sqlx::query(
+                "INSERT INTO talk_translations (talk_id, language, title, description)
+                 VALUES ($1, $2, $3, $4)
+                 ON CONFLICT (talk_id, language) DO UPDATE SET
+                    title = EXCLUDED.title,
+                    description = EXCLUDED.description",
+            )
+            .bind(talk_id)
+            .bind(language)
+            .bind(title)
+            .bind(description)
+            .execute(&mut *tx)
+            .await
+            .map_err(|error| {
+                format!(
+                    "database error importing talk {} ({language}): {error}",
+                    talk.name
+                )
+            })?;
+            stats.talk_translations += 1;
+        }
+        stats.talks += 1;
     }
 
     tx.commit()
@@ -801,64 +911,73 @@ pub fn convert_markdown(source: &str, language: &str, references: &HashMap<Strin
     text.trim().to_owned()
 }
 
-/// Convert the `talks.html` page body with its `slides` shortcodes.
-pub fn convert_talks_html(
+/// Convert a legacy `talks.html` page body into its intro HTML and slide entries.
+fn convert_talks_page(
     source: &str,
     language: &str,
     references: &HashMap<String, String>,
-) -> Result<String, String> {
+) -> Result<ConvertedTalksPage, String> {
     static SLIDES_RE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?s)\{\{<\s*slides\s+(.*?)\s*>\}\}").expect("valid slides regex")
     });
-    let view_label = if language == "he" { "צפיה" } else { "View" };
-    let alt_prefix = if language == "he" { "מצגת" } else { "" };
+    static SECTION_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?s)<section\s+id="talks"[^>]*>"#).expect("valid talks section regex")
+    });
 
-    let mut html = source.to_owned();
-    html = html.replace("<section id=\"talks\" class=\"tc\">", "<div class=\"talk-grid\">");
-    html = html.replace("</section>", "</div>");
-    html = html.replace("<p class=\"tj\">", "<p>");
+    let intro_raw = SECTION_RE
+        .split(source)
+        .next()
+        .unwrap_or_default()
+        .replace("<p class=\"tj\">", "<p>");
+    let intro_html = convert_markdown(intro_raw.trim(), language, references);
 
-    let mut error: Option<String> = None;
-    let converted = SLIDES_RE
-        .replace_all(&html, |caps: &regex::Captures<'_>| {
-            let attrs = parse_attrs(&caps[1]);
-            let name = attrs.get("name").cloned().unwrap_or_default();
-            let url = attrs.get("url").cloned().unwrap_or_default();
-            let title = attrs.get("title").cloned().unwrap_or_default();
-            let image = attrs.get("image").cloned().unwrap_or_default();
-            let desc = attrs.get("desc").cloned().unwrap_or_default();
-            if name.is_empty() || url.is_empty() || title.is_empty() {
-                error = Some(format!("slides entry is missing name, url, or title: {attrs:?}"));
-                return String::new();
-            }
-            let alt = if alt_prefix.is_empty() {
-                title.clone()
-            } else {
-                format!("{alt_prefix} {title}")
-            };
-            format!(
-                "<div class=\"talk-card\"><h2 id=\"{}\"><a href=\"{}\">{}</a></h2><a href=\"{}\" tabindex=\"-1\" aria-hidden=\"true\"><img src=\"{}\" alt=\"{}\"></a><p>{}</p><p><a href=\"{}\" aria-label=\"{}: {}\">{}</a></p></div>",
-                escape_html_text(&name),
-                escape_html_text(&url),
-                escape_html_text(&title),
-                escape_html_text(&url),
-                escape_html_text(&image),
-                escape_html_text(&alt),
-                desc,
-                escape_html_text(&url),
-                view_label,
-                escape_html_text(&title),
-                view_label,
-            )
-        })
-        .into_owned();
-    if let Some(error) = error {
-        return Err(error);
+    let mut talks = Vec::new();
+    for (index, caps) in SLIDES_RE.captures_iter(source).enumerate() {
+        let attrs = parse_attrs(&caps[1]);
+        let name = attrs.get("name").cloned().unwrap_or_default().trim().to_owned();
+        let url = attrs.get("url").cloned().unwrap_or_default().trim().to_owned();
+        let title = attrs
+            .get("title")
+            .cloned()
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+        let image = attrs
+            .get("image")
+            .cloned()
+            .unwrap_or_default()
+            .trim()
+            .to_owned();
+        let description = html_to_text(
+            attrs
+                .get("desc")
+                .map(String::as_str)
+                .unwrap_or_default()
+                .trim(),
+        );
+        if name.is_empty() || url.is_empty() || title.is_empty() {
+            return Err(format!(
+                "slides entry is missing name, url, or title: {attrs:?}"
+            ));
+        }
+        let position = i32::try_from(index + 1)
+            .map_err(|_| "too many slides to assign a position".to_owned())?;
+        talks.push(LegacyTalkEntry {
+            name,
+            url,
+            image,
+            title,
+            description,
+            position,
+        });
     }
-    let mut result = convert_markdown(&converted, language, references);
-    // `talks.html` is HTML, not Markdown; only resolve refs if any existed.
-    result = result.replace("{{<", "&lt;{{&lt;");
-    Ok(result)
+    // Higher positions sort first; keep legacy order with the first card highest.
+    let total = talks.len();
+    for (index, talk) in talks.iter_mut().enumerate() {
+        talk.position = i32::try_from(total - index)
+            .map_err(|_| "too many slides to assign a position".to_owned())?;
+    }
+    Ok(ConvertedTalksPage { intro_html, talks })
 }
 
 /// Default content directory used by the import command.
@@ -912,15 +1031,21 @@ mod tests {
         assert!(youtube.contains("https://www.youtube.com/embed/bgV39DlmZ2U"));
         assert!(youtube.contains("class=\"video-embed\""));
 
-        let html = convert_talks_html(
-            "{{< slides name=\"x\" url=\"/talks/x/\" title=\"T\" image=\"/talks/x.png\" desc=\"D &amp; E\" >}}",
+        let converted = convert_talks_page(
+            "<p class=\"tj\">Intro</p>\n<section id=\"talks\" class=\"tc\">\n{{< slides name=\"x\" url=\"/talks/x/index.html\" title=\"T\" image=\"/talks/x.png\" desc=\"D &amp; <a href=\\\"/a\\\">E</a>\" >}}\n</section>",
             "en",
             &refs(),
         )
         .unwrap();
-        assert!(html.contains("class=\"talk-card\""));
-        assert!(html.contains("id=\"x\""));
-        assert!(html.contains("tabindex=\"-1\" aria-hidden=\"true\""));
+        assert!(converted.intro_html.contains("<p>Intro</p>"));
+        assert_eq!(converted.talks.len(), 1);
+        let talk = &converted.talks[0];
+        assert_eq!(talk.name, "x");
+        assert_eq!(talk.url, "/talks/x/index.html");
+        assert_eq!(talk.image, "/talks/x.png");
+        assert_eq!(talk.title, "T");
+        assert_eq!(talk.description, "D & E");
+        assert_eq!(talk.position, 1);
     }
 
     #[test]

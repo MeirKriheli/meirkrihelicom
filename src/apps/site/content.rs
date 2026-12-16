@@ -143,6 +143,7 @@ pub struct Labels {
     pub copy_code: String,
     pub copied: String,
     pub copy_failed: String,
+    pub talk_view: String,
 }
 
 /// Navigation entry.
@@ -360,6 +361,7 @@ pub async fn build_chrome(
             copy_code: meta.fluent("copy-code"),
             copied: meta.fluent("copied"),
             copy_failed: meta.fluent("copy-failed"),
+            talk_view: meta.fluent("talk-view"),
         },
     })
 }
@@ -388,6 +390,30 @@ pub struct TagCloudView {
     pub url: String,
     pub count: i64,
     pub size_bucket: u8,
+}
+
+/// Stored talk metadata for one language.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct TalkRecord {
+    pub slug: String,
+    pub title: String,
+    pub description: String,
+    pub talk_url: String,
+    pub thumbnail_url: String,
+}
+
+/// Load talks ordered for display in the given language.
+pub async fn load_talks(pool: &PgPool, language: &str) -> Result<Vec<TalkRecord>, String> {
+    sqlx::query_as(
+        "SELECT t.slug, tt.title, tt.description, t.talk_url, t.thumbnail_url
+         FROM talks t
+         JOIN talk_translations tt ON tt.talk_id = t.id AND tt.language = $1
+         ORDER BY t.position DESC, t.id DESC",
+    )
+    .bind(language)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| format!("database error loading talks: {error}"))
 }
 
 /// Stored page with one language translation.

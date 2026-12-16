@@ -4,4 +4,5 @@ pub mod common;
 pub mod pages;
 pub mod posts;
 pub mod tags;
+pub mod talks;
 pub mod widgets;

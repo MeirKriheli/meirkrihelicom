@@ -4,7 +4,8 @@
   "description": "Frontend asset build for meirkriheli.com",
   "scripts": {
     "build": "npm run build:admin-editor",
-    "build:admin-editor": "esbuild frontend/admin/markdown-editor.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --banner:js=\"/*! Bundled third-party libraries: CodeMirror 6, Lezer, marked, DOMPurify. See THIRD-PARTY-NOTICES.md for license details. */\" --outfile=assets/js/admin-markdown-editor.js"
+    "build:admin-editor": "esbuild frontend/admin/markdown-editor.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --banner:js=\"/*! Bundled third-party libraries: CodeMirror 6, Lezer, marked, DOMPurify. See THIRD-PARTY-NOTICES.md for license details. */\" --outfile=assets/js/admin-markdown-editor.js",
+    "bundle-talk": "node scripts/bundle-talk.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",

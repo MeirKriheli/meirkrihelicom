@@ -17,8 +17,8 @@ use super::content::{
     absolute_url, build_alternates, build_chrome, count_posts, count_posts_by_language, format_date,
     iso_date, iso_timestamp, load_feed_posts, load_page, load_post_by_slug, load_post_cards,
     load_post_tags, load_post_translations, load_tag_cloud, load_tag_languages, load_tag_page,
-    localized_path, page_languages, post_logical_path, Chrome, PageHead, PageRecord, PostCardView,
-    TagCloudView,
+    load_talks, localized_path, page_languages, post_logical_path, Chrome, PageHead, PageRecord,
+    PostCardView, TagCloudView,
 };
 use super::markdown::{first_image_src, html_to_text};
 
@@ -644,7 +644,66 @@ async fn post_detail_inner(
 
 /// Render the talks page.
 pub async fn talks_page(State(state): State<AppState>, meta: TemplateMeta) -> Response {
-    site_result(page_detail_inner(state, meta, "talks".to_owned()).await)
+    site_result(talks_page_inner(state, meta).await)
+}
+
+async fn talks_page_inner(
+    state: AppState,
+    meta: TemplateMeta,
+) -> Result<TalksTemplate, SiteError> {
+    let pool = &state.db_pool;
+    let page = load_page(pool, "talks", &meta.language)
+        .await?
+        .ok_or(SiteError::NotFound)?;
+    let languages = page_languages(pool, page.id).await?;
+    let paths = language_path_map(&languages, "/talks/");
+    let chrome = build_chrome(pool, &meta, Some("talks"), &paths).await?;
+    let talks = load_talks(pool, &meta.language)
+        .await?
+        .into_iter()
+        .map(|talk| {
+            let image_alt = meta.fluent_with_args(
+                "talk-image-alt",
+                i18n_args!("title" => talk.title.as_str()),
+            );
+            TalkCardView {
+                slug: talk.slug,
+                title: talk.title,
+                description: talk.description,
+                url: talk.talk_url,
+                image: talk.thumbnail_url,
+                image_alt,
+            }
+        })
+        .collect();
+    let hero_description = if page.description.trim().is_empty() {
+        None
+    } else {
+        Some(page.description.clone())
+    };
+    let mut head = PageHead::new(
+        &meta,
+        base_url(&state),
+        &page.title,
+        truncate_description(page_description(&page)),
+        "/talks/",
+        "article",
+        build_alternates(base_url(&state), &paths),
+        "/feed.rss",
+        String::new(),
+        page.featured_image.clone(),
+        Some(page.title.clone()),
+        hero_description,
+    );
+    let json_ld = page_json_ld(base_url(&state), &meta, &head, "WebPage");
+    head.json_ld = Some(json_ld);
+    Ok(TalksTemplate {
+        meta,
+        chrome,
+        head,
+        page,
+        talks,
+    })
 }
 
 /// Render a Markdown/HTML page (`/about/`, `/talks/`, etc.).
@@ -1274,6 +1333,26 @@ pub struct PostTemplate {
     share_twitter_url: String,
     share_linkedin_url: String,
     disqus_shortname: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct TalkCardView {
+    slug: String,
+    title: String,
+    description: String,
+    url: String,
+    image: String,
+    image_alt: String,
+}
+
+#[derive(Template, TemplateResponse)]
+#[template(path = "talks.html")]
+pub struct TalksTemplate {
+    meta: TemplateMeta,
+    chrome: Chrome,
+    head: PageHead,
+    page: PageRecord,
+    talks: Vec<TalkCardView>,
 }
 
 #[derive(Template, TemplateResponse)]

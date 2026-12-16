@@ -30,9 +30,13 @@ back-home = Back to home
 copy-code = Copy code
 copied = Copied
 copy-failed = Copy failed
+talk-view = View
+talk-image-alt = Talk: {$title}
 
 # Admin content labels
 Content = Content
+Talk = Talk
+Talks = Talks
 Post = Post
 Posts = Posts
 Page = Page
@@ -71,3 +75,8 @@ menu-order = Menu order
 show-in-menu = Show in menu
 name = Name
 posts = Posts
+talk-details = Talk details
+talk-url = Talk URL
+thumbnail-url = Thumbnail URL
+position = Position
+position-optional = Position (optional; higher appears first, blank puts it first)
