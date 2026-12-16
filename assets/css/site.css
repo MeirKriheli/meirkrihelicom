@@ -437,6 +437,24 @@ html[dir="rtl"] .home-intro {
   gap: 1.25rem;
 }
 
+@media (min-width: 640px) {
+  .post-list.post-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+}
+
+@media (min-width: 960px) {
+  .post-list.post-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem 1.75rem;
+  }
+
+  .post-list.post-grid .post-card {
+    padding: 2rem;
+  }
+}
+
 .post-card {
   margin: 0;
   background: var(--site-surface);
