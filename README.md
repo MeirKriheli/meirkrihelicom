@@ -23,16 +23,15 @@ and the `meirkriheli` database; adjust `config/dev.toml` as needed):
 createdb meirkriheli
 ```
 
-Apply migrations, import the legacy content tree (`content/`), and run the
-server:
+Apply migrations and run the server:
 
 ```shell
 LAHAK_SETTINGS=config/dev.toml cargo run -- migrate
-LAHAK_SETTINGS=config/dev.toml cargo run -- import-hugo
 LAHAK_SETTINGS=config/dev.toml cargo run -- run-server
 ```
 
-Open <http://127.0.0.1:8000/>.
+Open <http://127.0.0.1:8000/>. Content is managed through `/admin` or restored
+from an existing database dump.
 
 For development with automatic rebuild/restart on file and template changes,
 install [`cargo-watch`](https://crates.io/crates/cargo-watch) and run:
@@ -82,10 +81,6 @@ served.
 ## Commands
 
 - `migrate` / `show-migrations` — manage application database migrations.
-- `import-hugo --content-dir content` — import/update the legacy Hugo content
-  tree, including talk metadata extracted from the `talks.html` slide cards. It
-  is idempotent by slug; content files are only a migration source and are not
-  read by the running server.
 - `render-content` — re-render all stored source columns into cached HTML.
 - `create-user` — create a Lahak auth user; use `--admin --superuser` for admin
   access.
@@ -99,7 +94,7 @@ served.
 ## Structure
 
 - `src/apps/site/` — the site app: public routes, content queries, Markdown
-  renderer/sanitizer, Hugo importer, admin CRUD modules, and CLI commands.
+  renderer/sanitizer, admin CRUD modules, and CLI commands.
 - `src/apps/site/admin/` — bilingual post/page/tag/talk admin modules.
 - `src/cli.rs` — CLI entry point and production server wrapper.
 - `src/security.rs` — production Content Security Policy for Disqus and YouTube.
@@ -115,7 +110,6 @@ served.
   single HTML file (`npm run bundle-talk`).
 - `scripts/build-release.sh` — builds the release binary in an older-glibc
   container for deployment.
-- `content/` — legacy Hugo Markdown source, used only by `import-hugo`.
 - `config/` — development config and production example.
 - `deploy/` — nginx, systemd, and environment examples.
 
@@ -138,10 +132,8 @@ See `config/production.example.toml`, `deploy/nginx/meirkriheli.conf.example`,
 `deploy/systemd/meirkriheli.service.example`, and
 `deploy/meirkriheli.env.example`.
 
-Content lives in PostgreSQL in production; the running binary never reads the
-legacy Markdown files. If you have content/admin changes in your local
-database, copy the database with `pg_dump`; if production should start from the
-legacy source, run `import-hugo` once on the server instead.
+Content lives in PostgreSQL in production. If you have content/admin changes
+in your local database, copy the database with `pg_dump`.
 
 1. **Build the release binary:**
 
@@ -174,7 +166,7 @@ legacy source, run `import-hugo` once on the server instead.
    `LAHAK_APPLICATION__SECRET_KEY` and `LAHAK_DATABASE__PASSWORD`).
 
 3. **Create PostgreSQL and transfer content.** On the server create the
-   database/role, then either restore a local dump (preserves admin edits):
+   database/role, then restore a local dump:
 
    ```shell
    # Local machine
@@ -187,14 +179,7 @@ legacy source, run `import-hugo` once on the server instead.
    sudo -u postgres psql -d meirkriheli -v ON_ERROR_STOP=1 -f /tmp/meirkriheli.sql
    ```
 
-   Or start from the legacy content tree on the server:
-
-   ```shell
-   /srv/meirkriheli.com/bin/meirkrihelicom --config /etc/meirkriheli/lahak.toml migrate
-   /srv/meirkriheli.com/bin/meirkrihelicom --config /etc/meirkriheli/lahak.toml import-hugo --content-dir /tmp/meirkriheli-content
-   ```
-
-   Then run `migrate` once to verify/apply any pending migrations. Migration
+   Run `migrate` once to verify/apply any pending migrations. Migration
    `0003_create_talks` creates the talks tables, seeds the legacy talk entries,
    and removes the old card grid from the stored talks page body. If you
    restored an existing dump, run `render-content` once so cached body/TOC HTML
@@ -245,5 +230,4 @@ legacy source, run `import-hugo` once on the server instead.
 
 6. **Verify** `/`, `/en`, posts, `/talks/`, feeds, `/sitemap.xml`, redirects,
    and `/admin`. The custom server applies the Disqus/YouTube-compatible CSP in
-   `src/security.rs` in production. The old `sync.sh`/`public/` static deploy is
-   no longer used.
+   `src/security.rs` in production.

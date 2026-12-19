@@ -20,7 +20,7 @@ use super::common::{
     today_input,
 };
 use super::widgets::MarkdownEditor;
-use crate::apps::site::import::slugify;
+use crate::apps::site::content::slugify;
 use crate::apps::site::markdown::{render_markdown, render_summary};
 
 const POST_META: AdminMeta = AdminMeta::builder("post")

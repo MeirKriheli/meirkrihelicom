@@ -4,6 +4,8 @@ use lahak::core::extractors::TemplateMeta;
 use sqlx::PgPool;
 use time::{Date, OffsetDateTime};
 
+use super::markdown::{render_markdown, render_summary, sanitize_content};
+
 pub const LANGUAGES: [&str; 2] = ["he", "en"];
 
 /// Maximum number of recent posts included in RSS feeds.
@@ -118,6 +120,22 @@ pub fn iso_timestamp(timestamp: OffsetDateTime) -> String {
     timestamp
         .format(&time::format_description::well_known::Rfc3339)
         .unwrap_or_default()
+}
+
+/// Convert a simple slug (used for tags and admin validation).
+pub fn slugify(value: &str) -> String {
+    let mut slug = String::new();
+    let mut last_dash = true;
+    for ch in value.trim().chars().flat_map(char::to_lowercase) {
+        if ch.is_alphanumeric() {
+            slug.push(ch);
+            last_dash = false;
+        } else if !last_dash {
+            slug.push('-');
+            last_dash = true;
+        }
+    }
+    slug.trim_matches('-').to_owned()
 }
 
 /// Localized UI labels shared by templates.
@@ -786,6 +804,69 @@ pub async fn load_feed_posts(
     }
 }
 
+/// Re-render all stored Markdown/HTML source columns into their HTML columns.
+pub async fn render_all_content(pool: &PgPool) -> Result<(), String> {
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|error| format!("database error: {error}"))?;
+
+    let post_rows: Vec<(i64, String, String, String, bool)> = sqlx::query_as(
+        "SELECT post_id, language, summary_source, body_source, toc_requested
+         FROM post_translations",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| format!("database error: {error}"))?;
+    for (post_id, language, summary_source, body_source, toc_requested) in post_rows {
+        let summary_html = render_summary(&summary_source);
+        let rendered = render_markdown(&body_source);
+        let toc_html = toc_requested.then_some(rendered.toc_html).flatten();
+        sqlx::query(
+            "UPDATE post_translations
+             SET summary_html = $3, body_html = $4, toc_html = $5
+             WHERE post_id = $1 AND language = $2",
+        )
+        .bind(post_id)
+        .bind(&language)
+        .bind(summary_html)
+        .bind(rendered.html)
+        .bind(toc_html)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| format!("database error: {error}"))?;
+    }
+
+    let page_rows: Vec<(i64, String, String, String)> = sqlx::query_as(
+        "SELECT pt.page_id, pt.language, p.body_format, pt.body_source
+         FROM page_translations pt JOIN pages p ON p.id = pt.page_id",
+    )
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(|error| format!("database error: {error}"))?;
+    for (page_id, language, body_format, body_source) in page_rows {
+        let body_html = if body_format == "html" {
+            sanitize_content(&body_source)
+        } else {
+            render_markdown(&body_source).html
+        };
+        sqlx::query(
+            "UPDATE page_translations SET body_html = $3
+             WHERE page_id = $1 AND language = $2",
+        )
+        .bind(page_id)
+        .bind(&language)
+        .bind(body_html)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| format!("database error: {error}"))?;
+    }
+    tx.commit()
+        .await
+        .map_err(|error| format!("database error: {error}"))?;
+    Ok(())
+}
+
 /// Determine whether a post translation exists in a language.
 pub async fn post_has_language(
     pool: &PgPool,
@@ -822,5 +903,10 @@ mod tests {
         );
         assert_eq!(og_locale("he"), "he_IL");
         assert_eq!(og_locale("en"), "en_US");
+    }
+
+    #[test]
+    fn slugifies() {
+        assert_eq!(slugify("Open Knesset!"), "open-knesset");
     }
 }

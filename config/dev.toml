@@ -24,4 +24,4 @@ direction = "ltr"
 language_prefix = "optional"
 
 [staticfiles]
-output_dir = "public/staticfiles"
+output_dir = "dist/staticfiles"

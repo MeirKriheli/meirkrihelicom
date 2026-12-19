@@ -13,7 +13,7 @@ use super::common::{
     apply_search, body_format_choices, db_error, kind_choices, order_by, parse_id,
 };
 use super::widgets::MarkdownEditor;
-use crate::apps::site::import::slugify;
+use crate::apps::site::content::slugify;
 use crate::apps::site::markdown::{render_markdown, sanitize_content};
 
 const PAGE_META: AdminMeta = AdminMeta::builder("page")

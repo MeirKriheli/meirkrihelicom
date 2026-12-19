@@ -5,6 +5,19 @@ All notable changes to meirkriheli.com are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-19
+
+### Removed
+
+- Removed the remaining legacy Hugo material: the `content/` tree, the
+  `import-hugo` command and importer module, the old `sync.sh` build/deploy
+  script, generated `public/`/`resources/` outputs, and the unused
+  `serde_yaml_ng` dependency.
+
+### Changed
+
+- Development `staticfiles` output now defaults to `dist/staticfiles`.
+
 ## [0.1.7] - 2026-12-19
 
 ### Added
@@ -114,6 +127,7 @@ Initial Lahak release.
 - Normalized font file permissions.
 - Sorted admin tags case-insensitively.
 
+[0.2.0]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.2.0
 [0.1.6]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.6
 [0.1.5]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.5
 [0.1.4]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.4

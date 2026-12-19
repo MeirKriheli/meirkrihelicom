@@ -5,7 +5,6 @@ pub mod admin;
 pub mod cli;
 pub mod content;
 pub mod i18n;
-pub mod import;
 pub mod markdown;
 pub mod migrations;
 mod routes;

@@ -10,7 +10,7 @@ use sqlx::Postgres;
 use validator::Validate;
 
 use super::common::{apply_search, db_error, order_by, parse_id};
-use crate::apps::site::import::slugify;
+use crate::apps::site::content::slugify;
 
 const TAG_META: AdminMeta = AdminMeta::builder("tag")
     .verbose_name("Tag")
