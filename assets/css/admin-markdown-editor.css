@@ -132,7 +132,6 @@
 
 .markdown-editor-mount .cm-content {
   padding-block: 0.4rem;
-  caret-color: var(--md-editor-fg);
 }
 
 .markdown-editor-mount .cm-line {
@@ -159,8 +158,9 @@
   background: var(--md-editor-focus);
 }
 
-.markdown-editor-mount .cm-cursor {
-  border-inline-start-color: var(--md-editor-fg);
+.markdown-editor-mount .cm-cursor,
+.markdown-editor-mount .cm-dropCursor {
+  border-left-color: var(--md-editor-fg);
 }
 
 .markdown-editor-preview {
