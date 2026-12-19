@@ -138,7 +138,7 @@ impl AdminCrudModule for TagAdmin {
         );
         builder.push(" ORDER BY ").push(order_by(
             &query.ordering,
-            &[("name", "t.name"), ("slug", "t.slug")],
+            &[("name", "lower(t.name)"), ("slug", "lower(t.slug)")],
             "t.id",
         ));
         builder
