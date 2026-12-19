@@ -6,6 +6,9 @@ use time::{Date, OffsetDateTime};
 
 pub const LANGUAGES: [&str; 2] = ["he", "en"];
 
+/// Maximum number of recent posts included in RSS feeds.
+pub const FEED_ITEM_LIMIT: i64 = 20;
+
 /// Fallback social sharing image for pages without a featured image.
 pub const DEFAULT_OG_IMAGE: &str = "/img/splash/blog.jpg";
 
@@ -751,10 +754,12 @@ pub async fn load_feed_posts(
                    WHERE filter_ptg.post_id = p.id AND filter_tag.slug = $2
                )
              GROUP BY p.id, p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
-             ORDER BY p.published_date DESC, p.id DESC",
+             ORDER BY p.published_date DESC, p.id DESC
+             LIMIT $3",
         )
         .bind(language)
         .bind(tag_slug)
+        .bind(FEED_ITEM_LIMIT)
         .fetch_all(pool)
         .await
         .map_err(|error| format!("database error loading feed posts: {error}")),
@@ -770,9 +775,11 @@ pub async fn load_feed_posts(
              LEFT JOIN tags t ON t.id = ptg.tag_id
              WHERE NOT p.is_draft
              GROUP BY p.id, p.slug, p.published_date, p.published_at, pt.title, pt.summary_html
-             ORDER BY p.published_date DESC, p.id DESC",
+             ORDER BY p.published_date DESC, p.id DESC
+             LIMIT $2",
         )
         .bind(language)
+        .bind(FEED_ITEM_LIMIT)
         .fetch_all(pool)
         .await
         .map_err(|error| format!("database error loading feed posts: {error}")),
