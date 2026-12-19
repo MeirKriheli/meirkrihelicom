@@ -10,7 +10,7 @@
 {% endif %}
 
 <p class="tag-intro">{{ intro }}</p>
-<section class="post-list">
+<section class="post-list post-grid">
   {% for post in posts %}
   <article class="post-card">
     <time datetime="{{ post.iso_date }}">{{ post.date_display }}</time>
