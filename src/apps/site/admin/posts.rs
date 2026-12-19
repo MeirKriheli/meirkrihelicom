@@ -23,13 +23,19 @@ use super::widgets::MarkdownEditor;
 use crate::apps::site::import::slugify;
 use crate::apps::site::markdown::{render_markdown, render_summary};
 
-const POST_META: AdminMeta = AdminMeta::new(
-    "post",
-    "Post",
-    "Posts",
-    "Content",
-    &["title_he", "title_en", "slug", "is_draft", "published", "tags"],
-);
+const POST_META: AdminMeta = AdminMeta::builder("post")
+    .verbose_name("Post")
+    .verbose_name_plural("Posts")
+    .group_title("Content")
+    .list_columns(&[
+        "title_he",
+        "title_en",
+        "slug",
+        "is_draft",
+        "published",
+        "tags",
+    ])
+    .build();
 
 const POST_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(25)

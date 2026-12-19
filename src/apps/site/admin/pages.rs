@@ -16,13 +16,12 @@ use super::widgets::MarkdownEditor;
 use crate::apps::site::import::slugify;
 use crate::apps::site::markdown::{render_markdown, sanitize_content};
 
-const PAGE_META: AdminMeta = AdminMeta::new(
-    "page",
-    "Page",
-    "Pages",
-    "Content",
-    &["title_he", "title_en", "slug", "kind", "menu_order"],
-);
+const PAGE_META: AdminMeta = AdminMeta::builder("page")
+    .verbose_name("Page")
+    .verbose_name_plural("Pages")
+    .group_title("Content")
+    .list_columns(&["title_he", "title_en", "slug", "kind", "menu_order"])
+    .build();
 
 const PAGE_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(25)

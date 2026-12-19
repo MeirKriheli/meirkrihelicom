@@ -12,13 +12,12 @@ use validator::Validate;
 use super::common::{apply_search, db_error, order_by, parse_id};
 use crate::apps::site::import::slugify;
 
-const TALK_META: AdminMeta = AdminMeta::new(
-    "talk",
-    "Talk",
-    "Talks",
-    "Content",
-    &["title_he", "title_en", "slug", "position", "talk_url"],
-);
+const TALK_META: AdminMeta = AdminMeta::builder("talk")
+    .verbose_name("Talk")
+    .verbose_name_plural("Talks")
+    .group_title("Content")
+    .list_columns(&["title_he", "title_en", "slug", "position", "talk_url"])
+    .build();
 
 const TALK_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(25)

@@ -12,13 +12,12 @@ use validator::Validate;
 use super::common::{apply_search, db_error, order_by, parse_id};
 use crate::apps::site::import::slugify;
 
-const TAG_META: AdminMeta = AdminMeta::new(
-    "tag",
-    "Tag",
-    "Tags",
-    "Content",
-    &["name", "slug", "posts"],
-);
+const TAG_META: AdminMeta = AdminMeta::builder("tag")
+    .verbose_name("Tag")
+    .verbose_name_plural("Tags")
+    .group_title("Content")
+    .list_columns(&["name", "slug", "posts"])
+    .build();
 
 const TAG_LIST: AdminListConfig = AdminListConfig::new()
     .per_page(50)
