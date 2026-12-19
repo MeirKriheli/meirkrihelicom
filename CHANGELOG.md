@@ -5,6 +5,23 @@ All notable changes to meirkriheli.com are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-19
+
+### Changed
+
+- Adopted the named-field `AdminMeta::builder` API for the posts, pages,
+  tags, and talks admin modules.
+- Constrained prose on posts and standalone pages to a comfortable reading
+  measure on wide screens, with improved paragraph and list spacing,
+  underlined inline links, and lighter dark-theme body text.
+- Bounded the tag cloud width and softened tag size differences.
+- Improved tag-page hero contrast and made tag counts larger and easier to
+  read.
+
+### Fixed
+
+- Removed the stray full-width border under standalone page titles.
+
 ## [0.1.0] - 2026-12-19
 
 Initial Lahak release.
@@ -51,4 +68,5 @@ Initial Lahak release.
 - Normalized font file permissions.
 - Sorted admin tags case-insensitively.
 
+[0.1.1]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.1
 [0.1.0]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.0
