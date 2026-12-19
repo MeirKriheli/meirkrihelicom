@@ -6,7 +6,7 @@
 #
 # Static media stays on disk under /srv/meirkriheli.com/static and keeps the
 # historical root URLs (/img, /font, /talks). Everything else is served by the
-# Lahak application: legacy /blog.rss and /tag.rss redirects, feeds, 404 pages,
+# Lahak application: legacy feed redirects, feeds, 404 pages,
 # and trailing-slash redirects are all handled by the app, so the old document
 # root, try_files, error_page, and rewrite rules should be removed.
 

@@ -125,8 +125,8 @@ served.
   `/en/<year>/<month>/<slug>/`.
 - Tags: `/tags/` and `/tags/<slug>/` (plus English equivalents).
 - Feeds: `/feed.rss`, `/posts/feed.rss`, `/tags/feed.rss`, and
-  `/tags/<slug>/feed.rss` (plus `/en/...`). Legacy `/blog.rss` and `/tag.rss`
-  redirect permanently.
+  `/tags/<slug>/feed.rss` (plus `/en/...`). Legacy `/blog.rss`, `/tag.rss`,
+  `/categories/feed.rss`, and `/tags/tags/feed.rss` redirect permanently.
 - `/sitemap.xml` includes hreflang alternates.
 
 ## Deployment

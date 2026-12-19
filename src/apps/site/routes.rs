@@ -1269,6 +1269,16 @@ pub async fn legacy_tag_rss(meta: TemplateMeta) -> Response {
     permanent_redirect(&localized_path(&meta.language, "/feed.rss"))
 }
 
+/// Redirect the legacy Hugo categories feed to the tags feed.
+pub async fn legacy_categories_feed(meta: TemplateMeta) -> Response {
+    permanent_redirect(&localized_path(&meta.language, "/tags/feed.rss"))
+}
+
+/// Redirect the legacy Hugo `/tags/tags/feed.rss` feed to the tags feed.
+pub async fn legacy_tags_feed(meta: TemplateMeta) -> Response {
+    permanent_redirect(&localized_path(&meta.language, "/tags/feed.rss"))
+}
+
 // ---------------------------------------------------------------------------
 // Templates
 // ---------------------------------------------------------------------------
