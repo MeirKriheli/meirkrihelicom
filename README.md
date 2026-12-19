@@ -129,7 +129,7 @@ served.
 - Feeds: `/feed.rss`, `/posts/feed.rss`, `/tags/feed.rss`, and
   `/tags/<slug>/feed.rss` (plus `/en/...`). Legacy `/blog.rss`, `/tag.rss`,
   `/categories/feed.rss`, `/tags/tags/feed.rss`, and
-  `/tags/<slug>/tag.rss/` redirect permanently.
+  `/tags/<slug>/tag.rss` (with or without trailing slash) redirect permanently.
 - `/sitemap.xml` includes hreflang alternates.
 
 ## Deployment
