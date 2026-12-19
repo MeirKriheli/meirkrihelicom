@@ -206,6 +206,7 @@ pub struct AlternateLink {
 #[derive(Clone, Debug)]
 pub struct PageHead {
     pub title: String,
+    pub document_title: String,
     pub description: String,
     pub canonical_url: String,
     pub og_type: String,
@@ -256,6 +257,7 @@ impl PageHead {
         let (hero_webp_srcset, hero_jpeg_srcset) = splash_variant_srcsets(hero_image.as_deref());
         Self {
             title: format!("{} | {}", page_title, meta.site_name),
+            document_title: document_title(page_title, &meta.site_name),
             description,
             canonical_url,
             og_type: og_type.to_owned(),
@@ -277,6 +279,15 @@ impl PageHead {
             noindex: false,
         }
     }
+}
+
+/// Build the HTML document title with each part directionally isolated.
+///
+/// Browser tabs/tooltips apply the Unicode bidi algorithm to the raw title;
+/// isolating the page title and site name keeps mixed RTL/LTR titles in the
+/// intended visual order.
+fn document_title(page_title: &str, site_name: &str) -> String {
+    format!("\u{2068}{page_title}\u{2069} | \u{2068}{site_name}\u{2069}")
 }
 
 const HERO_VARIANT_WIDTHS: [u32; 3] = [640, 960, 1440];
@@ -942,6 +953,14 @@ mod tests {
     #[test]
     fn slugifies() {
         assert_eq!(slugify("Open Knesset!"), "open-knesset");
+    }
+
+    #[test]
+    fn isolates_document_title_directions() {
+        assert_eq!(
+            document_title("האתר עבר ל-Lahak", "Meir Kriheli"),
+            "\u{2068}האתר עבר ל-Lahak\u{2069} | \u{2068}Meir Kriheli\u{2069}"
+        );
     }
 
     #[test]
