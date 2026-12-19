@@ -267,7 +267,7 @@ fn mount_admin(
     use axum::{middleware, Extension, Router};
     use lahak::admin::admin::history::AdminHistory;
     use lahak::admin::AdminSite;
-    use lahak::auth::admin::{admin_guard, AuthAdminAuthorizer, DbAdminHistory};
+    use lahak::auth::admin::{add_admin_noindex, admin_guard, AuthAdminAuthorizer, DbAdminHistory};
     use lahak::core::admin::AdminAuthorizer;
     use lahak::core::i18n::AppTranslationContext;
     use lahak::core::state::AppState;
@@ -298,7 +298,7 @@ fn mount_admin(
             Some(&admin_catalog::ADMIN_CATALOG),
         )))
         .layer(middleware::from_fn_with_state(urls, admin_guard))
-        .layer(middleware::from_fn(crate::security::add_admin_noindex));
+        .layer(middleware::from_fn(add_admin_noindex));
 
     Router::<AppState>::new()
         .nest(&settings.application.admin_url, routes)

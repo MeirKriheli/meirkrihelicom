@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to meirkriheli.com are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - 2026-12-19
+
+Initial Lahak release.
+
+### Added
+
+- PostgreSQL-backed bilingual (Hebrew/English) site built with Lahak, Askama,
+  and Pico CSS, preserving historical URLs, feeds, Disqus comments, and static
+  talks assets from the Hugo site.
+- Localized admin for posts, pages, tags, and talks, including a CodeMirror
+  Markdown editor, HTML sanitization, drafts, tag filtering, RTL language
+  fields, and combined site/admin translations.
+- RSS feeds, sitemap, canonical and `hreflang` metadata, Open Graph/Twitter
+  metadata, JSON-LD structured data, social images, localized 404 page, and
+  legacy Hugo taxonomy feed redirects.
+- Talks content model with consolidated reveal.js talks and a talk-bundling
+  script for generating self-contained presentation files.
+- Middleware and template smoke tests, production CSP/security headers,
+  nginx/systemd/TLS deployment examples, and a containerized release build
+  script targeting older glibc servers.
+- Project license files and SPDX headers.
+
+### Changed
+
+- Ported the public site from Hugo to Lahak templates and routes.
+- Improved responsive layouts with card grids, mobile header/footer behavior,
+  and a sticky footer.
+- Updated light/dark theme handling for Pico and Solarized palettes.
+- Improved accessibility, color contrast, reduced-motion support, heading
+  structure, figure captions, and icon-based sharing links.
+- Added a copy button to code blocks and adopted the official CC BY-SA badge.
+- Stopped advertising internal admin and health-check paths in `robots.txt`.
+- Updated to Lahak 0.3.1 and adopted its built-in admin no-index middleware.
+
+### Removed
+
+- Removed legacy Hugo configuration, themes, layouts, and build tooling.
+- Removed unused legacy images and talk assets.
+- Removed the site-local admin no-index middleware and unused `tower`
+  development dependency.
+
+### Fixed
+
+- Normalized font file permissions.
+- Sorted admin tags case-insensitively.
+
+[0.1.0]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.0
