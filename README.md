@@ -53,6 +53,24 @@ npm run build
 Node.js is only needed for that asset build; the server does not require it at
 runtime.
 
+Site CSS/JS under `assets/` is processed at build time by `build.rs` using
+`lahak-assets-build`: CSS is minified (to `*.min.css`) and both CSS and JS get
+gzip sidecars for Lahak's static asset server. Rebuild the Rust app after
+changing those files; no separate npm step is needed for site CSS.
+
+Splash hero images have responsive WebP/JPEG variants generated with
+ImageMagick 7 (`magick`):
+
+```shell
+./scripts/optimize-images.sh
+```
+
+Run it after adding or replacing images under `static/img/splash/`. A page's
+`featured_image` set to `/img/splash/<name>.jpg` expects the generated
+`<name>-{640,960,1440}.{webp,jpg}` files; other image paths fall back to the
+original image without `srcset`. The script also regenerates
+`static/img/body_bg.webp`.
+
 Reveal.js talks are single self-contained HTML files. To turn a reveal.js talk
 source directory into one file (system fonts, inline CSS/JS/media, large GIFs
 converted to looping MP4s when `ffmpeg` is available):
@@ -93,6 +111,7 @@ served.
 
 ## Structure
 
+- `build.rs` — build-time processing (minify/gzip) for embedded site assets.
 - `src/apps/site/` — the site app: public routes, content queries, Markdown
   renderer/sanitizer, admin CRUD modules, and CLI commands.
 - `src/apps/site/admin/` — bilingual post/page/tag/talk admin modules.
@@ -101,13 +120,17 @@ served.
 - `migrations/` — content schema.
 - `templates/` — Askama templates using Pico CSS with the Solarized palette and
   Alef font.
-- `assets/` — embedded site CSS/JS (served under `/static/site/`).
+- `assets/` — embedded site CSS/JS sources, processed by `build.rs` and served
+  under `/static/site/`.
 - `locales/` — Fluent UI translations.
 - `static/` — legacy static media (`/img`, `/font`, `/talks`) served by nginx in
   production and by the app's development static routes. Reveal.js talks are
   each a single self-contained `index.html` under `static/talks/<slug>/`.
+  Generated splash variants live in `static/img/splash/`.
 - `scripts/bundle-talk.mjs` — bundles a reveal.js talk directory into that
   single HTML file (`npm run bundle-talk`).
+- `scripts/optimize-images.sh` — generates responsive splash hero variants and
+  `static/img/body_bg.webp` with ImageMagick 7.
 - `scripts/build-release.sh` — builds the release binary in an older-glibc
   container for deployment.
 - `config/` — development config and production example.
