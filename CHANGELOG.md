@@ -5,6 +5,22 @@ All notable changes to meirkriheli.com are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-20
+
+### Added
+
+- Added `scripts/update-site.sh` to build, sync, upload, and apply updates to
+  an existing deployment over SSH.
+- Documented the image optimization and embedded asset build pipeline, and the
+  process for updating an existing deployment.
+
+### Changed
+
+- Made deployment scripts, documentation, and examples environment-driven with
+  placeholders instead of storing production users, paths, service names, and
+  database names.
+- Updated Lahak to 0.4.0.
+
 ## [0.2.1] - 2026-12-19
 
 ### Added
