@@ -5,11 +5,11 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=meirkriheli
-Group=meirkriheli
-WorkingDirectory=/srv/meirkriheli.com
-EnvironmentFile=/etc/meirkriheli/meirkriheli.env
-ExecStart=/srv/meirkriheli.com/bin/meirkrihelicom --config /etc/meirkriheli/lahak.toml run-server
+User=<service-user>
+Group=<service-group>
+WorkingDirectory=<app-dir>
+EnvironmentFile=<env-file>
+ExecStart=<app-dir>/bin/<binary> --config <config-file> run-server
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

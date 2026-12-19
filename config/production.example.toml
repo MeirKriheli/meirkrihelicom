@@ -13,9 +13,9 @@ allowed_hosts = ["meirkriheli.com", "www.meirkriheli.com"]
 [database]
 host = "localhost"
 port = 5432
-username = "meirkriheli"
+username = "<database-user>"
 password = ""
-database_name = "meirkriheli"
+database_name = "<database-name>"
 require_tls = false
 verify_tls = false
 
@@ -27,4 +27,4 @@ direction = "ltr"
 language_prefix = "optional"
 
 [staticfiles]
-output_dir = "/srv/meirkriheli.com/staticfiles"
+output_dir = "/srv/<app>/staticfiles"

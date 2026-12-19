@@ -1,16 +1,17 @@
-# Meir Kriheli website reverse proxy
+# Website reverse proxy example
 #
-# Install as /etc/nginx/sites-available/meirkriheli.conf, adjust host names and
-# certificate paths, symlink into sites-enabled/, then:
+# Replace the <placeholders> below (domain, app directory, certificate name),
+# install as /etc/nginx/sites-available/<site>.conf, symlink into
+# sites-enabled/, then:
 #   sudo nginx -t && sudo systemctl reload nginx
 #
-# Static media stays on disk under /srv/meirkriheli.com/static and keeps the
-# historical root URLs (/img, /font, /talks). Everything else is served by the
-# Lahak application: legacy feed redirects, feeds, 404 pages,
-# and trailing-slash redirects are all handled by the app, so the old document
-# root, try_files, error_page, and rewrite rules should be removed.
+# Static media stays on disk under <app-dir>/static and keeps the historical
+# root URLs (/img, /font, /talks). Everything else is served by the Lahak
+# application: legacy feed redirects, feeds, 404 pages, and trailing-slash
+# redirects are all handled by the app, so the old document root, try_files,
+# error_page, and rewrite rules should be removed.
 
-upstream meirkriheli_app {
+upstream site_app {
     server 127.0.0.1:8000;
     keepalive 16;
 }
@@ -18,30 +19,30 @@ upstream meirkriheli_app {
 server {
     listen 80;
     listen [::]:80;
-    server_name meirkriheli.com www.meirkriheli.com;
-    return 301 https://meirkriheli.com$request_uri;
+    server_name <domain> www.<domain>;
+    return 301 https://<domain>$request_uri;
 }
 
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name www.meirkriheli.com;
+    server_name www.<domain>;
 
-    ssl_certificate     /etc/letsencrypt/live/meirkriheli.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/meirkriheli.com/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/<domain>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<domain>/privkey.pem;
     include             /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
 
-    return 301 https://meirkriheli.com$request_uri;
+    return 301 https://<domain>$request_uri;
 }
 
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name meirkriheli.com;
+    server_name <domain>;
 
-    ssl_certificate     /etc/letsencrypt/live/meirkriheli.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/meirkriheli.com/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/<domain>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<domain>/privkey.pem;
     include             /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam         /etc/letsencrypt/ssl-dhparams.pem;
 
@@ -51,7 +52,7 @@ server {
     # The /talks/ page is rendered by Lahak. Older slide decks remain static
     # files under /talks/<name>/...; exact match wins over the prefix below.
     location = /talks/ {
-        proxy_pass http://meirkriheli_app;
+        proxy_pass http://site_app;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -61,31 +62,31 @@ server {
     }
 
     location ^~ /talks/ {
-        alias /srv/meirkriheli.com/static/talks/;
+        alias <app-dir>/static/talks/;
         expires 30d;
         access_log off;
     }
 
     location ^~ /img/ {
-        alias /srv/meirkriheli.com/static/img/;
+        alias <app-dir>/static/img/;
         expires 30d;
         access_log off;
     }
 
     location ^~ /font/ {
-        alias /srv/meirkriheli.com/static/font/;
+        alias <app-dir>/static/font/;
         expires 30d;
         access_log off;
     }
 
     location = /favicon.ico {
-        alias /srv/meirkriheli.com/static/favicon.ico;
+        alias <app-dir>/static/favicon.ico;
         expires 30d;
         access_log off;
     }
 
     location / {
-        proxy_pass http://meirkriheli_app;
+        proxy_pass http://site_app;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
