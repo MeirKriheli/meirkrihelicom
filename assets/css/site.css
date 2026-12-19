@@ -98,7 +98,7 @@
     color-scheme: dark;
     --site-bg: var(--base03);
     --site-bg-pattern: none;
-    --site-text: var(--base1);
+    --site-text: #a5b4b4;
     --site-muted: #8f9e9e;
     --site-accent: #f97b2f;
     --site-accent-hover: #fd9a4b;
@@ -122,7 +122,7 @@
   color-scheme: dark;
   --site-bg: var(--base03);
   --site-bg-pattern: none;
-  --site-text: var(--base1);
+  --site-text: #a5b4b4;
   --site-muted: #8f9e9e;
   --site-accent: #f97b2f;
   --site-accent-hover: #fd9a4b;
@@ -342,7 +342,12 @@ html:not(.js) .theme-toggle {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(0, 20, 28, 0.58);
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 20, 28, 0.78) 0%,
+    rgba(0, 20, 28, 0.48) 38%,
+    rgba(0, 20, 28, 0.74) 100%
+  );
   z-index: 0;
 }
 
@@ -376,14 +381,10 @@ html:not(.js) .theme-toggle {
 }
 
 .hero-content h1 {
-  color: var(--base1);
-  font-weight: 300;
-  text-shadow: #657b83 1px 0 1px;
+  color: var(--base3);
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
   margin-bottom: 0.5rem;
-}
-
-html[dir="rtl"] .hero-content h1 {
-  text-shadow: #657b83 -1px 0 1px;
 }
 
 .hero-content p {
@@ -417,7 +418,8 @@ main > article.page > header {
   border-radius: 0;
 }
 
-main > article.post > header {
+main > article.post > header,
+main > article.page > header {
   border-bottom: 0;
 }
 
@@ -539,7 +541,26 @@ html[dir="rtl"] .home-intro {
 
 .post-body p,
 .page-body p {
-  margin-bottom: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.post-body li,
+.page-body li {
+  margin-bottom: 0.35rem;
+}
+
+.post-body a:not(.button),
+.page-body a:not(.button) {
+  text-decoration: underline;
+  text-decoration-color: var(--site-underline);
+  text-underline-offset: 0.15em;
+}
+
+.post-body a:not(.button):hover,
+.post-body a:not(.button):focus,
+.page-body a:not(.button):hover,
+.page-body a:not(.button):focus {
+  text-decoration-color: currentColor;
 }
 
 .post-body img,
@@ -738,6 +759,18 @@ html[dir="rtl"] .toc-level-3 {
   margin-right: 1rem;
 }
 
+/* Keep prose at a comfortable reading measure on wide screens. */
+main > article.post > header,
+.post-body,
+main > article.post > footer,
+main > article.page > .page-header,
+main > article.page > .page-body,
+main > .page-body,
+.toc-box {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
 .tag-pills,
 .tag-cloud {
   list-style: none;
@@ -776,21 +809,27 @@ html[dir="rtl"] .toc-level-3 {
   align-items: baseline;
   gap: 0.6rem;
   margin-top: 1.5rem;
+  margin-inline: auto;
+  max-width: 60rem;
 }
 
 .tag-cloud .tag-pill {
   padding: 0.35rem 1rem;
 }
 
-.tag-size-1 { font-size: 1rem; }
-.tag-size-2 { font-size: 1.2rem; }
-.tag-size-3 { font-size: 1.45rem; }
-.tag-size-4 { font-size: 1.75rem; }
-.tag-size-5 { font-size: 2.1rem; }
+.tag-size-1 { font-size: 0.95rem; }
+.tag-size-2 { font-size: 1.1rem; }
+.tag-size-3 { font-size: 1.25rem; }
+.tag-size-4 { font-size: 1.4rem; }
+.tag-size-5 { font-size: 1.6rem; }
 
 .tag-pill sup {
-  color: var(--site-muted);
+  color: var(--site-text);
+  font-size: 0.75em;
+  font-weight: 400;
+  line-height: 1;
   margin-inline-start: 0.15rem;
+  vertical-align: baseline;
 }
 
 .tag-intro {
