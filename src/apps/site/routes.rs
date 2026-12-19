@@ -519,9 +519,16 @@ async fn post_list_inner(
 pub async fn post_detail(
     State(state): State<AppState>,
     meta: TemplateMeta,
-    Path((year, month, slug)): Path<(i32, u32, String)>,
+    Path((year, month, slug)): Path<(String, String, String)>,
 ) -> Response {
+    let Some((year, month)) = parse_post_date(&year, &month) else {
+        return site_result::<()>(Err(SiteError::NotFound));
+    };
     site_result(post_detail_inner(state, meta, year, month, slug).await)
+}
+
+fn parse_post_date(year: &str, month: &str) -> Option<(i32, u32)> {
+    Some((year.parse().ok()?, month.parse().ok()?))
 }
 
 async fn post_detail_inner(
@@ -1279,6 +1286,15 @@ pub async fn legacy_tags_feed(meta: TemplateMeta) -> Response {
     permanent_redirect(&localized_path(&meta.language, "/tags/feed.rss"))
 }
 
+/// Redirect a legacy `/tags/<slug>/tag.rss/` feed to the current tag feed.
+pub async fn legacy_tag_feed(meta: TemplateMeta, Path(slug): Path<String>) -> Response {
+    permanent_redirect(&legacy_tag_feed_target(&meta.language, &slug))
+}
+
+fn legacy_tag_feed_target(language: &str, slug: &str) -> String {
+    localized_path(language, &format!("/tags/{slug}/feed.rss"))
+}
+
 // ---------------------------------------------------------------------------
 // Templates
 // ---------------------------------------------------------------------------
@@ -1475,6 +1491,25 @@ mod tests {
         assert!(rendered.contains("Sitemap: https://meirkriheli.com/sitemap.xml"));
         assert!(!rendered.contains("/admin"));
         assert!(!rendered.contains("/health-check"));
+    }
+
+    #[test]
+    fn legacy_tag_feed_targets_current_feed() {
+        assert_eq!(
+            legacy_tag_feed_target("he", "floss"),
+            "/tags/floss/feed.rss"
+        );
+        assert_eq!(
+            legacy_tag_feed_target("en", "floss"),
+            "/en/tags/floss/feed.rss"
+        );
+    }
+
+    #[test]
+    fn post_date_rejects_non_numeric_path_segments() {
+        assert_eq!(parse_post_date("2024", "07"), Some((2024, 7)));
+        assert_eq!(parse_post_date("tags", "floss"), None);
+        assert_eq!(parse_post_date("2024", "july"), None);
     }
 
     #[test]
