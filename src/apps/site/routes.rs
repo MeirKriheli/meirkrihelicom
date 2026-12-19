@@ -199,6 +199,16 @@ fn xml_escape(value: &str) -> String {
         .replace('\'', "&apos;")
 }
 
+fn feed_item_description(summary_html: &str, link: &str, read_more: &str) -> String {
+    let summary = summary_html.trim_end();
+    let html = if summary.is_empty() {
+        format!("<p><a href=\"{link}\">{read_more}</a></p>")
+    } else {
+        format!("{summary}\n<p><a href=\"{link}\">{read_more}</a></p>")
+    };
+    xml_escape(&html)
+}
+
 const SOCIAL_PROFILES: [&str; 3] = [
     "https://x.com/mkriheli",
     "https://github.com/MeirKriheli",
@@ -991,6 +1001,7 @@ async fn feed_inner(
     let base = base_url(state).trim_end_matches('/');
     let feed_link = format!("{}{}", base, localized_path(&meta.language, logical_page));
     let self_link = format!("{}{}", base, localized_path(&meta.language, logical_feed));
+    let read_more = meta.fluent("read-more");
     let items: Vec<FeedItemView> = posts
         .into_iter()
         .map(|post| {
@@ -1002,12 +1013,13 @@ async fn feed_inner(
                     &post_logical_path(post.published_date, &post.slug)
                 )
             );
+            let description = feed_item_description(&post.summary_html, &link, &read_more);
             FeedItemView {
                 title: post.title,
                 link: link.clone(),
                 guid: link,
                 pub_date: post.published_at.format(&Rfc2822).unwrap_or_default(),
-                description: xml_escape(&post.summary_html),
+                description,
                 categories: post.tags,
             }
         })
@@ -1491,6 +1503,19 @@ mod tests {
         assert!(rendered.contains("Sitemap: https://meirkriheli.com/sitemap.xml"));
         assert!(!rendered.contains("/admin"));
         assert!(!rendered.contains("/health-check"));
+    }
+
+    #[test]
+    fn feed_item_description_appends_escaped_read_more_link() {
+        let description = feed_item_description(
+            "<p>Hello &amp; bye</p>",
+            "https://meirkriheli.com/2026/12/post/",
+            "read more",
+        );
+        assert!(description.contains("&lt;p&gt;Hello &amp;amp; bye&lt;/p&gt;"));
+        assert!(description.contains(
+            "&lt;p&gt;&lt;a href=&quot;https://meirkriheli.com/2026/12/post/&quot;&gt;read more&lt;/a&gt;&lt;/p&gt;"
+        ));
     }
 
     #[test]
