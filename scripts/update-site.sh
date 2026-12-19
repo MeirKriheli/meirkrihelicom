@@ -41,6 +41,11 @@ Optional environment variables:
   SUDO                 Privilege command (default: sudo; set empty for root)
   REMOTE_BACKUP_DIR    Server directory for DB backups (default: remote $HOME)
   REMOTE_TMP_BIN       Temporary upload path (default: /tmp/<binary>.new)
+  REMOTE_STATIC_STAGE  Server staging dir for static uploads
+                       (default: /tmp/<binary>.static)
+  REMOTE_STATIC_OWNER  Owner:group for staged static media on the server
+                       (default: keep rsync's ownership)
+  HEALTH_CHECK_HOST    Host header for the local health check (default: none)
 EOF
 }
 
@@ -147,6 +152,8 @@ REMOTE_BIN_PREV="${REMOTE_BIN_PATH}.prev"
 SUDO="${SUDO-sudo}"
 REMOTE_BACKUP_DIR="${REMOTE_BACKUP_DIR:-}"
 REMOTE_TMP_BIN="${REMOTE_TMP_BIN:-/tmp/$(basename "$REMOTE_BIN_PATH").new}"
+REMOTE_STATIC_STAGE="${REMOTE_STATIC_STAGE:-/tmp/$(basename "$REMOTE_BIN_PATH").static}"
+REMOTE_STATIC_OWNER="${REMOTE_STATIC_OWNER:-}"
 
 run() {
   if [[ "$DRY_RUN" == 1 ]]; then
@@ -193,8 +200,10 @@ if [[ "$SKIP_IMAGES" == 0 ]]; then
 fi
 
 if [[ "$SKIP_STATIC" == 0 ]]; then
-  echo "==> Syncing static media"
-  run rsync -az "$ROOT/static/" "$HOST:$REMOTE_STATIC_DIR/"
+  echo "==> Uploading static media to staging directory"
+  stage_path_q="$(printf '%q' "$REMOTE_STATIC_STAGE")"
+  run ssh "$HOST" "rm -rf -- $stage_path_q && mkdir -p -- $stage_path_q"
+  run rsync -az --no-owner --no-group "$ROOT/static/" "$HOST:$REMOTE_STATIC_STAGE/"
 fi
 
 echo "==> Uploading binary"
@@ -214,20 +223,23 @@ remote_values=(
   "$REMOTE_BACKUP_DIR"
   "$SUDO"
   "$SKIP_DB_BACKUP"
+  "$(if [[ "$SKIP_STATIC" == 0 ]]; then printf '%s' "$REMOTE_STATIC_STAGE"; fi)"
+  "${REMOTE_STATIC_DIR:-}"
+  "$REMOTE_STATIC_OWNER"
+  "${HEALTH_CHECK_HOST:-}"
 )
-remote_cmd="bash -s --"
+remote_args=""
 for value in "${remote_values[@]}"; do
   printf -v quoted '%q' "$value"
-  remote_cmd+=" $quoted"
+  remote_args+=" $quoted"
 done
 
 if [[ "$DRY_RUN" == 1 ]]; then
-  echo "+ ssh $HOST $remote_cmd  # backup, install, migrate, render-content, restart"
+  echo "+ ssh -t $HOST bash -s --$remote_args  # backup, install, migrate, render-content, restart"
   exit 0
 fi
 
-echo "==> Updating server"
-ssh "$HOST" "$remote_cmd" <<'REMOTE_SCRIPT'
+remote_script="$(cat <<'REMOTE_SCRIPT'
 set -euo pipefail
 
 tmp_bin="$1"
@@ -243,6 +255,10 @@ db_host="${10}"
 backup_dir="${11}"
 sudo_cmd="${12}"
 skip_db_backup="${13}"
+static_stage="${14}"
+static_dir="${15}"
+static_owner="${16}"
+health_host="${17}"
 
 run_root() {
   if [[ -n "$sudo_cmd" ]]; then
@@ -291,6 +307,15 @@ else
     # shellcheck disable=SC1090
     . "$env_file"
     set +a
+  elif [[ -n "$sudo_cmd" ]]; then
+    LAHAK_DATABASE__PASSWORD="$($sudo_cmd bash -c '
+      set -euo pipefail
+      set -a
+      # shellcheck disable=SC1090
+      . "$1"
+      set +a
+      printf "%s" "${LAHAK_DATABASE__PASSWORD:-}"
+    ' _ "$env_file")"
   fi
   if [[ -n "${LAHAK_DATABASE__PASSWORD:-}" ]]; then
     export PGPASSWORD="$LAHAK_DATABASE__PASSWORD"
@@ -308,6 +333,18 @@ echo "Installing new binary"
 run_root install -m 0755 "$tmp_bin" "${bin}.new"
 run_root mv -f "${bin}.new" "$bin"
 rm -f "$tmp_bin"
+
+if [[ -n "$static_stage" ]]; then
+  echo "Installing static media into $static_dir"
+  # Normalize permissions so the web server can read/traverse static files
+  # regardless of the upload user's umask or directory modes.
+  rsync_args=(-a --chmod=D755,F644)
+  if [[ -n "$static_owner" ]]; then
+    rsync_args+=(--chown="$static_owner")
+  fi
+  run_root rsync "${rsync_args[@]}" "$static_stage/" "$static_dir/"
+  rm -rf -- "$static_stage"
+fi
 
 echo "Stopping $service"
 run_root systemctl stop "$service"
@@ -331,12 +368,34 @@ if ! run_root systemctl start "$service"; then
 fi
 
 if command -v curl >/dev/null 2>&1; then
-  if curl -fsS --max-time 5 http://127.0.0.1:8000/health-check >/dev/null; then
+  curl_args=(-fsS --max-time 5)
+  if [[ -n "$health_host" ]]; then
+    curl_args+=(-H "Host: $health_host")
+  fi
+  healthy=0
+  for _ in {1..15}; do
+    if curl "${curl_args[@]}" http://127.0.0.1:8000/health-check >/dev/null; then
+      healthy=1
+      break
+    fi
+    sleep 1
+  done
+  if [[ "$healthy" == 1 ]]; then
     echo "Health check passed"
   else
     echo "warning: health check failed; check journalctl -u $service" >&2
+    run_root journalctl -u "$service" -n 20 --no-pager || true
   fi
 fi
 
 echo "Update complete"
 REMOTE_SCRIPT
+)"
+
+# Pass the script as an argument instead of on stdin so `ssh -t` can attach a
+# terminal for interactive sudo password prompts.
+script_b64="$(printf '%s\n' "$remote_script" | base64 | tr -d '\n')"
+remote_cmd="bash -c \"\$(printf '%s' '$script_b64' | base64 -d)\" --$remote_args"
+
+echo "==> Updating server"
+ssh -t "$HOST" "$remote_cmd"

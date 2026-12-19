@@ -203,7 +203,9 @@ in your local database, copy the database with `pg_dump`.
    sudo mkdir -p <app-dir>/bin <app-dir>/static
    sudo install -m 0755 dist/meirkrihelicom <app-dir>/bin/<binary>
    # Keep the historical media URLs: /img, /font, /talks and /favicon.ico
-   rsync -a static/ <ssh-target>:<app-dir>/static/
+   rsync -az --no-owner --no-group static/ <ssh-target>:/tmp/<binary>.static/
+   # On the server:
+   sudo rsync -a --chown=root:www-data /tmp/<binary>.static/ <app-dir>/static/
    ```
 
    Install the binary to `<app-dir>/bin/<binary>`, config to `<config-file>`,
@@ -324,7 +326,7 @@ The equivalent manual steps are:
 2. **Copy the new binary and static media to the server:**
 
    ```shell
-   rsync -a static/ <ssh-target>:<app-dir>/static/
+   rsync -az --no-owner --no-group static/ <ssh-target>:/tmp/<binary>.static/
    scp dist/meirkrihelicom <ssh-target>:/tmp/<binary>.new
    ```
 
@@ -340,6 +342,7 @@ The equivalent manual steps are:
      --no-owner --no-privileges -f ~/<service>-backup-$(date +%F).sql
    sudo cp <app-dir>/bin/<binary> <app-dir>/bin/<binary>.prev
    sudo install -m 0755 /tmp/<binary>.new <app-dir>/bin/<binary>
+   sudo rsync -a --chown=root:www-data /tmp/<binary>.static/ <app-dir>/static/
 
    # Stop the service, apply migrations, refresh cached content, restart
    sudo systemctl stop <service>
