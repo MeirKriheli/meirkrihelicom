@@ -5,6 +5,14 @@ All notable changes to meirkriheli.com are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-19
+
+### Fixed
+
+- Redirect legacy `/tags/<slug>/tag.rss` URLs without an intermediate 308 so
+  feed readers that only understand older redirect status codes can follow
+  them.
+
 ## [0.1.3] - 2026-12-19
 
 ### Fixed
@@ -83,6 +91,7 @@ Initial Lahak release.
 - Normalized font file permissions.
 - Sorted admin tags case-insensitively.
 
+[0.1.4]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.4
 [0.1.3]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.3
 [0.1.2]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.2
 [0.1.1]: https://github.com/MeirKriheli/meirkrihelicom/releases/tag/v0.1.1
