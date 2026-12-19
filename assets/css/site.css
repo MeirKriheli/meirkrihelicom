@@ -68,6 +68,7 @@
   --site-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   --site-code-bg: var(--base03);
   --site-code-inline-bg: rgba(0, 43, 54, 0.08);
+  --site-code-inline-color: #526870;
   --site-footer-bg: #b84312;
   --site-footer-text: var(--base3);
 
@@ -113,6 +114,7 @@
     --site-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
     --site-code-bg: var(--base02);
     --site-code-inline-bg: rgba(147, 161, 161, 0.12);
+    --site-code-inline-color: var(--site-text);
     --site-footer-bg: #b84312;
     --site-footer-text: var(--base3);
   }
@@ -137,6 +139,7 @@
   --site-card-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   --site-code-bg: var(--base02);
   --site-code-inline-bg: rgba(147, 161, 161, 0.12);
+  --site-code-inline-color: var(--site-text);
   --site-footer-bg: #b84312;
   --site-footer-text: var(--base3);
 }
@@ -181,7 +184,7 @@ code, pre, kbd, samp {
 }
 
 code {
-  color: var(--site-text);
+  color: var(--site-code-inline-color);
   background: var(--site-code-inline-bg);
   padding: 0.1em 0.3em;
   border-radius: 0.2rem;
