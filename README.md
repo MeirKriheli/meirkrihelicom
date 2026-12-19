@@ -254,3 +254,95 @@ in your local database, copy the database with `pg_dump`.
 6. **Verify** `/`, `/en`, posts, `/talks/`, feeds, `/sitemap.xml`, redirects,
    and `/admin`. The custom server applies the Disqus/YouTube-compatible CSP in
    `src/security.rs` in production.
+
+### Updating an existing deployment
+
+Code and template changes are delivered by replacing the binary, static media
+changes are synced separately, and database migrations are run explicitly.
+No database copy is needed for code-only updates; if you also changed content
+locally, transfer the database as described above.
+
+1. **Build and prepare locally:**
+
+   ```shell
+   ./scripts/build-release.sh
+   ```
+
+   If you added or replaced images under `static/img/splash/` or changed
+   `static/img/body_bg.png`, regenerate the responsive variants:
+
+   ```shell
+   ./scripts/optimize-images.sh
+   ```
+
+   The generated files are part of `static/` and should be committed/deployed
+   with the rest of the media.
+
+2. **Copy the new binary and static media to the server:**
+
+   ```shell
+   rsync -a static/ server:/srv/meirkriheli.com/static/
+   scp dist/meirkrihelicom server:/tmp/meirkrihelicom.new
+   ```
+
+   If your nginx serves exported embedded assets (via `collect-static`) rather
+   than proxying `/static/site/...` to the app, rerun `collect-static` with the
+   new binary and sync the exported files as well.
+
+3. **Back up, install, migrate, and restart on the server:**
+
+   ```shell
+   # Back up the database and the currently running binary
+   pg_dump -h localhost -U meirkriheli -d meirkriheli \
+     --no-owner --no-privileges -f ~/meirkriheli-backup-$(date +%F).sql
+   sudo cp /srv/meirkriheli.com/bin/meirkrihelicom \
+     /srv/meirkriheli.com/bin/meirkrihelicom.prev
+   sudo install -m 0755 /tmp/meirkrihelicom.new \
+     /srv/meirkriheli.com/bin/meirkrihelicom
+
+   # Stop the service, apply migrations, refresh cached content, restart
+   sudo systemctl stop meirkriheli
+   sudo /srv/meirkriheli.com/bin/meirkrihelicom \
+     --config /etc/meirkriheli/lahak.toml migrate
+   sudo /srv/meirkriheli.com/bin/meirkrihelicom \
+     --config /etc/meirkriheli/lahak.toml render-content
+   sudo systemctl start meirkriheli
+   ```
+
+   If the configuration keeps secrets only in
+   `/etc/meirkriheli/meirkriheli.env`, export that environment before running
+   the CLI commands manually. `render-content` is safe to run on every update
+   and refreshes cached body/TOC HTML from the stored sources.
+
+4. **Update nginx only if the vhost example changed:** compare
+   `deploy/nginx/meirkriheli.conf.example` with the installed vhost, apply any
+   changes (for example, the example now uses `expires 30d` for `/img/` and
+   `/talks/`), then reload:
+
+   ```shell
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+5. **Verify the update:**
+
+   ```shell
+   curl -fsS http://127.0.0.1:8000/health-check
+   sudo systemctl status meirkriheli
+   sudo journalctl -u meirkriheli -n 50 --no-pager
+   ```
+
+   Check `/`, `/en`, a post, `/admin`, and that static assets load (for example
+   `/static/site/css/site.min.css` returns gzip when requested with
+   `Accept-Encoding: gzip`, and `/img/splash/welcome-960.webp` returns 200).
+
+6. **Roll back if needed:** restore the previous binary and restart:
+
+   ```shell
+   sudo install -m 0755 /srv/meirkriheli.com/bin/meirkrihelicom.prev \
+     /srv/meirkriheli.com/bin/meirkrihelicom
+   sudo systemctl restart meirkriheli
+   ```
+
+   Restore the database dump only if the failed update applied an incompatible
+   migration, and revert the nginx config followed by
+   `sudo nginx -t && sudo systemctl reload nginx` if it was changed.
