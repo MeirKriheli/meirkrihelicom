@@ -18,6 +18,9 @@ path = "src/main.rs"
 default = ["admin"]
 admin = ["lahak/admin"]
 
+[build-dependencies]
+lahak-assets-build = "0.3.1"
+
 [dependencies]
 ammonia = "4.2.6"
 askama = "0.16.0"

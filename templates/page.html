@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 
+{% block head_styles %}
+  <link rel="stylesheet" href="/static/site/css/syntax.min.css">
+{% endblock %}
+
 {% block content %}
 <article class="page">
   {% if head.hero_image.is_none() %}

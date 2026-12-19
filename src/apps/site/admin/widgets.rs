@@ -4,7 +4,7 @@ use askama::Template;
 use lahak::core::extractors::TemplateMeta;
 use lahak::core::forms::{Attrs, BoundField, Media, Widget};
 
-const EDITOR_CSS_PATH: &str = "/static/site/css/admin-markdown-editor.css";
+const EDITOR_CSS_PATH: &str = "/static/site/css/admin-markdown-editor.min.css";
 const EDITOR_JS_PATH: &str = "/static/site/js/admin-markdown-editor.js";
 
 /// Markdown editor backed by CodeMirror 6.

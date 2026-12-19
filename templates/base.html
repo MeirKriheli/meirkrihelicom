@@ -53,8 +53,8 @@
   {% endif %}
   <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/css/pico.min.css">
-  <link rel="stylesheet" href="/static/site/css/site.css">
-  <link rel="stylesheet" href="/static/site/css/syntax.css">
+  <link rel="stylesheet" href="/static/site/css/site.min.css">
+  {% block head_styles %}{% endblock %}
   <script src="/static/site/js/copy-code.js" defer
           data-copy-code
           data-copy-label="{{ chrome.labels.copy_code }}"

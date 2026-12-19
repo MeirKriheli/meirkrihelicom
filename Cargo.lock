@@ -2214,6 +2214,7 @@ dependencies = [
  "clap",
  "fluent-templates",
  "lahak",
+ "lahak-assets-build",
  "pulldown-cmark",
  "regex",
  "rust-embed",

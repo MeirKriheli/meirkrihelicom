@@ -23,7 +23,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 /// Embedded site CSS/JS assets served under `/static/site/`.
 #[derive(rust_embed::RustEmbed, Clone)]
-#[folder = "assets/"]
+#[folder = "$OUT_DIR/assets/"]
 pub struct SiteAssets;
 
 fn static_root() -> PathBuf {
