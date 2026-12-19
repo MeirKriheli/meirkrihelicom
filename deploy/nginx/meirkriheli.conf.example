@@ -62,13 +62,13 @@ server {
 
     location ^~ /talks/ {
         alias /srv/meirkriheli.com/static/talks/;
-        expires 7d;
+        expires 30d;
         access_log off;
     }
 
     location ^~ /img/ {
         alias /srv/meirkriheli.com/static/img/;
-        expires 7d;
+        expires 30d;
         access_log off;
     }
 
