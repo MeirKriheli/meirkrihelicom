@@ -113,6 +113,8 @@ served.
   each a single self-contained `index.html` under `static/talks/<slug>/`.
 - `scripts/bundle-talk.mjs` — bundles a reveal.js talk directory into that
   single HTML file (`npm run bundle-talk`).
+- `scripts/build-release.sh` — builds the release binary in an older-glibc
+  container for deployment.
 - `content/` — legacy Hugo Markdown source, used only by `import-hugo`.
 - `config/` — development config and production example.
 - `deploy/` — nginx, systemd, and environment examples.
@@ -140,7 +142,16 @@ legacy Markdown files. If you have content/admin changes in your local
 database, copy the database with `pg_dump`; if production should start from the
 legacy source, run `import-hugo` once on the server instead.
 
-1. **Build the release binary** (on a compatible Linux host or the server):
+1. **Build the release binary:**
+
+   ```shell
+   ./scripts/build-release.sh
+   ```
+
+   This builds inside `rust:1.94-slim-bullseye` (glibc 2.31) so the binary
+   also runs on older servers such as Ubuntu 22.04, and writes
+   `dist/meirkrihelicom`. Alternatively, on a compatible Linux host or the
+   server:
 
    ```shell
    cargo build --release --locked
@@ -151,7 +162,7 @@ legacy source, run `import-hugo` once on the server instead.
 
    ```shell
    sudo mkdir -p /srv/meirkriheli.com/bin /srv/meirkriheli.com/static
-   sudo install -m 0755 target/release/meirkrihelicom /srv/meirkriheli.com/bin/
+   sudo install -m 0755 dist/meirkrihelicom /srv/meirkriheli.com/bin/
    # Keep the historical media URLs: /img, /font, /talks and /favicon.ico
    rsync -a static/ server:/srv/meirkriheli.com/static/
    ```
