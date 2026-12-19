@@ -5,6 +5,18 @@ All notable changes to meirkriheli.com are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-20
+
+### Changed
+
+- Isolated the page title and site name directions in HTML document titles so
+  mixed RTL/LTR titles render correctly in browser tabs and tooltips.
+- Hardened `scripts/update-site.sh`: upload static media to a staging directory
+  and install it with normalized permissions (optional `REMOTE_STATIC_OWNER`),
+  support interactive `sudo` prompts over `ssh -t`, read root-only env files
+  for database backups, retry the health check, and support
+  `HEALTH_CHECK_HOST`.
+
 ## [0.2.2] - 2026-12-20
 
 ### Added
