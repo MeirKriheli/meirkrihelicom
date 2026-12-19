@@ -65,7 +65,18 @@
   <a class="skip-link" href="#main">{{ chrome.labels.skip_to_content }}</a>
   <header class="site-header{% if head.hero_image.is_some() %} has-hero{% endif %}">
     {% if let Some(image) = head.hero_image %}
-    <img class="hero-background" src="{{ image }}" alt="">
+    {% if let Some(webp_srcset) = head.hero_webp_srcset %}
+    <picture>
+      <source type="image/webp" srcset="{{ webp_srcset }}" sizes="100vw">
+      {% if let Some(jpeg_srcset) = head.hero_jpeg_srcset %}
+      <img class="hero-background" src="{{ image }}" srcset="{{ jpeg_srcset }}" sizes="100vw" alt="" fetchpriority="high">
+      {% else %}
+      <img class="hero-background" src="{{ image }}" alt="" fetchpriority="high">
+      {% endif %}
+    </picture>
+    {% else %}
+    <img class="hero-background" src="{{ image }}" alt="" fetchpriority="high">
+    {% endif %}
     {% endif %}
     <div class="site-header-content">
       <nav class="container" aria-label="{{ chrome.labels.main_navigation }}">

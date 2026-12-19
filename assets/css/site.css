@@ -52,7 +52,7 @@
 :root:not([data-theme="dark"]) {
   color-scheme: light;
   --site-bg: var(--base3);
-  --site-bg-pattern: url("/img/body_bg.png");
+  --site-bg-pattern: url("/img/body_bg.webp");
   --site-text: var(--base01);
   --site-muted: #526870;
   --site-accent: #b84312;
@@ -352,6 +352,10 @@ html:not(.js) .theme-toggle {
     rgba(0, 20, 28, 0.74) 100%
   );
   z-index: 0;
+}
+
+.site-header.has-hero picture {
+  display: contents;
 }
 
 .site-header.has-hero .hero-background {

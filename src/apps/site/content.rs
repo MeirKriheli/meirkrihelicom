@@ -219,6 +219,8 @@ pub struct PageHead {
     pub rss_url: String,
     pub keywords: String,
     pub hero_image: Option<String>,
+    pub hero_webp_srcset: Option<String>,
+    pub hero_jpeg_srcset: Option<String>,
     pub hero_title: Option<String>,
     pub hero_description: Option<String>,
     pub json_ld: Option<String>,
@@ -251,6 +253,7 @@ impl PageHead {
             .map(|link| og_locale(&link.hreflang).to_owned())
             .collect();
         let social_image = absolute_url(base, hero_image.as_deref().unwrap_or(DEFAULT_OG_IMAGE));
+        let (hero_webp_srcset, hero_jpeg_srcset) = splash_variant_srcsets(hero_image.as_deref());
         Self {
             title: format!("{} | {}", page_title, meta.site_name),
             description,
@@ -266,12 +269,43 @@ impl PageHead {
             rss_url,
             keywords,
             hero_image,
+            hero_webp_srcset,
+            hero_jpeg_srcset,
             hero_title,
             hero_description,
             json_ld: None,
             noindex: false,
         }
     }
+}
+
+const HERO_VARIANT_WIDTHS: [u32; 3] = [640, 960, 1440];
+
+/// Build responsive WebP and JPEG srcsets for splash hero images.
+///
+/// Returns `(None, None)` for images without generated variants so templates
+/// can fall back to a plain `<img>`.
+fn splash_variant_srcsets(hero_image: Option<&str>) -> (Option<String>, Option<String>) {
+    let Some(image) = hero_image else {
+        return (None, None);
+    };
+    let Some(stem) = image
+        .strip_prefix("/img/splash/")
+        .and_then(|path| path.strip_suffix(".jpg"))
+    else {
+        return (None, None);
+    };
+    if stem.is_empty() || stem.contains('/') {
+        return (None, None);
+    }
+    let srcset = |extension: &str| {
+        HERO_VARIANT_WIDTHS
+            .iter()
+            .map(|width| format!("/img/splash/{stem}-{width}.{extension} {width}w"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    (Some(srcset("webp")), Some(srcset("jpg")))
 }
 
 /// Build alternates for every available language path.
@@ -908,5 +942,31 @@ mod tests {
     #[test]
     fn slugifies() {
         assert_eq!(slugify("Open Knesset!"), "open-knesset");
+    }
+
+    #[test]
+    fn builds_hero_variant_srcsets_for_splash_images() {
+        let (webp, jpeg) = splash_variant_srcsets(Some("/img/splash/welcome.jpg"));
+        assert_eq!(
+            webp.as_deref(),
+            Some(
+                "/img/splash/welcome-640.webp 640w, /img/splash/welcome-960.webp 960w, /img/splash/welcome-1440.webp 1440w"
+            )
+        );
+        assert_eq!(
+            jpeg.as_deref(),
+            Some(
+                "/img/splash/welcome-640.jpg 640w, /img/splash/welcome-960.jpg 960w, /img/splash/welcome-1440.jpg 1440w"
+            )
+        );
+        assert_eq!(splash_variant_srcsets(None), (None, None));
+        assert_eq!(
+            splash_variant_srcsets(Some("/img/meir_rtl.png")),
+            (None, None)
+        );
+        assert_eq!(
+            splash_variant_srcsets(Some("/img/splash/../welcome.jpg")),
+            (None, None)
+        );
     }
 }
