@@ -1866,21 +1866,26 @@ dependencies = [
 
 [[package]]
 name = "lahak"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e010bd0e8783fd8503e4e479d2215492f10108a357010c14be9f22cd29c44ed2"
+checksum = "30ce2be793369f305a136e2c6c43588c20d4549fe4c0fcd83512a1849342681e"
 dependencies = [
  "askama",
  "async-trait",
  "axum",
  "axum_csrf",
  "clap",
+ "fluent-templates",
  "lahak-admin",
  "lahak-auth",
  "lahak-core",
  "lahak_derive",
+ "rust-embed",
+ "serde",
+ "serde_json",
  "sqlx",
  "thiserror",
+ "time",
  "tokio",
  "tower-http",
  "tower-livereload",
@@ -1889,13 +1894,14 @@ dependencies = [
  "tower-sessions-sqlx-store",
  "tracing",
  "unic-langid",
+ "validator",
 ]
 
 [[package]]
 name = "lahak-admin"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "58a460ef0d8fcedf8bf66916b751f28326abd78c3bc57e63c39b57260e594b13"
+checksum = "379cbd38b260496e55effbcfbbe4e70367cdba66be6fecd141abb5906763d384"
 dependencies = [
  "askama",
  "async-trait",
@@ -1923,9 +1929,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-assets-build"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67b85ed561dc0921fa17aeffa1282b0031a2d08a630deb2ef2930af094b00025"
+checksum = "bdfb22caf29244d5c701c9405c526a0a9ba7d3053531a5317285187fc354914f"
 dependencies = [
  "flate2",
  "lightningcss",
@@ -1933,9 +1939,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-auth"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26f83a6b4628035be4c9ceb17d492082886645c8a1279ca36f84e0ea9dbf6101"
+checksum = "857855f82e27cdff8e16d178b3eb7b644fd2fc054ebc2adc096331e546002551"
 dependencies = [
  "askama",
  "async-trait",
@@ -1968,9 +1974,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-core"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e44ecdff4b808b88c8a66d77df5b8cb4d394ad9306c81ad004386fd732469037"
+checksum = "fd5abbc83ae2cbfd92d0e9924633dc56a3b53a43f9765e195ea71b70e43cdb1c"
 dependencies = [
  "askama",
  "async-trait",
@@ -2012,9 +2018,9 @@ dependencies = [
 
 [[package]]
 name = "lahak_derive"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a07918c978d6c7b7e14f3284c4519c94826ddfdb38122f80fac7e35a09823d6d"
+checksum = "194732aa9e3d96cdd19324b190271dd986bee35200bd8e591443caa0af8071a9"
 dependencies = [
  "darling 0.24.1",
  "heck",
@@ -2207,30 +2213,13 @@ name = "meirkrihelicom"
 version = "0.2.3"
 dependencies = [
  "ammonia",
- "askama",
- "async-trait",
- "axum",
- "axum_csrf",
- "clap",
- "fluent-templates",
  "lahak",
  "lahak-assets-build",
  "pulldown-cmark",
  "regex",
- "rust-embed",
- "serde",
- "serde_json",
  "sqlx",
  "syntect",
  "time",
- "tokio",
- "tower-http",
- "tower-livereload",
- "tower-sessions",
- "tower-sessions-core",
- "tower-sessions-sqlx-store",
- "tracing",
- "validator",
 ]
 
 [[package]]

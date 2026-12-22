@@ -12,10 +12,10 @@ use lahak::core::forms::{
 use lahak::core::state::AppState;
 use lahak::core::urls::Url;
 use lahak::{url_args, CsrfProtected, LahakForm};
-use serde::Deserialize;
+use lahak::serde::Deserialize;
 use sqlx::Postgres;
 use time::Date;
-use validator::Validate;
+use lahak::validator::Validate;
 
 use super::common::{
     apply_search, db_error, format_date_input, order_by, parse_date, parse_id, tag_choices,
@@ -82,6 +82,8 @@ const POST_FIELDSETS: &[AdminFieldset] = &[
 pub struct PostAdmin;
 
 #[derive(Default, Deserialize, LahakForm, CsrfProtected, Validate)]
+#[serde(crate = "lahak::serde")]
+#[validate(crate = "lahak::validator")]
 #[serde(default)]
 pub struct PostForm {
     pub authentication_token: String,
@@ -261,7 +263,7 @@ impl PostForm {
     }
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl AdminForm for PostForm {
     async fn prepare(&mut self, state: &AppState, _id: Option<&str>) -> Result<(), AdminError> {
         self.tag_options = tag_choices(state).await?;
@@ -388,7 +390,7 @@ impl AdminForm for PostForm {
     }
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl AdminCrudModule for PostAdmin {
     const META: &'static AdminMeta = &POST_META;
     const LIST: AdminListConfig = POST_LIST;
@@ -402,7 +404,7 @@ impl AdminCrudModule for PostAdmin {
     async fn get_list(
         state: &AppState,
         query: &ListQuery,
-        _request: &axum::extract::Request,
+        _request: &lahak::axum::extract::Request,
     ) -> Result<ListPage, AdminError> {
         let mut count_builder = sqlx::QueryBuilder::<Postgres>::new(
             "SELECT COUNT(*)
@@ -488,7 +490,7 @@ impl AdminCrudModule for PostAdmin {
         let rows = rows
             .into_iter()
             .map(|(id, slug, date, is_draft, title_he, title_en, tags)| {
-                serde_json::json!({
+                lahak::serde_json::json!({
                     "id": id.to_string(),
                     "title_he": title_he,
                     "title_en": title_en,
@@ -505,7 +507,7 @@ impl AdminCrudModule for PostAdmin {
     async fn get_list_filter_options(
         state: &AppState,
         filter: &'static AdminListFilter,
-        _request: &axum::http::request::Parts,
+        _request: &lahak::axum::http::request::Parts,
     ) -> Result<Vec<FilterOption>, AdminError> {
         if filter.key != "tag" {
             return Ok(Vec::new());
@@ -525,7 +527,7 @@ impl AdminCrudModule for PostAdmin {
         state: &AppState,
         field: &'static str,
         selection: Option<&DateSelection>,
-        _request: &axum::http::request::Parts,
+        _request: &lahak::axum::http::request::Parts,
     ) -> Result<DateHierarchyOptions, AdminError> {
         if field != "published_date" {
             return Ok(DateHierarchyOptions::default());

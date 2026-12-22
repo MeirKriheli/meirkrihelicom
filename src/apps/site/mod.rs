@@ -13,16 +13,17 @@ pub(crate) use routes::not_found_middleware;
 
 use std::path::{Path, PathBuf};
 
-use axum::http::StatusCode;
-use axum::routing::get;
-use axum::Router;
+use lahak::axum::http::StatusCode;
+use lahak::axum::routing::get;
+use lahak::axum::Router;
 use lahak::core::app::AppRegistration;
 use lahak::core::state::AppState;
 use lahak::core::urls::RouteManifest;
-use tower_http::services::{ServeDir, ServeFile};
+use lahak::tower_http::services::{ServeDir, ServeFile};
 
 /// Embedded site CSS/JS assets served under `/static/site/`.
-#[derive(rust_embed::RustEmbed, Clone)]
+#[derive(lahak::rust_embed::RustEmbed, Clone)]
+#[crate_path = "lahak::rust_embed"]
 #[folder = "$OUT_DIR/assets/"]
 pub struct SiteAssets;
 

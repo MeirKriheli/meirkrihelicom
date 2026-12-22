@@ -1,11 +1,11 @@
 //! Production security headers tuned for Disqus comments and YouTube embeds.
 
-use async_trait::async_trait;
-use axum::extract::Request;
-use axum::http::header::{HeaderValue, CONTENT_SECURITY_POLICY};
-use axum::http::HeaderName;
-use axum::middleware::Next;
-use axum::response::Response;
+use lahak::async_trait;
+use lahak::axum::extract::Request;
+use lahak::axum::http::header::{HeaderValue, CONTENT_SECURITY_POLICY};
+use lahak::axum::http::HeaderName;
+use lahak::axum::middleware::Next;
+use lahak::axum::response::Response;
 use lahak::core::checks::{Check, CheckContext, CheckLevel, CheckMessage};
 
 /// Content Security Policy used in production.
@@ -82,7 +82,7 @@ mod tests {
     use super::*;
     use lahak::core::configuration::Settings;
 
-    #[tokio::test]
+    #[lahak::tokio::test(crate = "lahak::tokio")]
     async fn default_admin_url_check_warns_only_for_production_default_path() {
         let mut settings = Settings::default();
         settings.application.production = true;

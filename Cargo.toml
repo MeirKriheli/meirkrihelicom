@@ -19,30 +19,27 @@ default = ["admin"]
 admin = ["lahak/admin"]
 
 [build-dependencies]
-lahak-assets-build = "0.7.0"
+lahak-assets-build = "0.8.0"
 
 [dependencies]
 ammonia = "4.2.6"
-askama = "0.16.0"
-async-trait = "0.1.92"
-axum = { version = "0.8.9", features = ["macros"] }
-axum_csrf = { version = "0.12.0", features = ["layer"] }
-clap = { version = "4.6.6", features = ["derive"] }
-fluent-templates = "0.15.1"
-lahak = { version = "0.7.0", default-features = false }
+lahak = { version = "0.8.0", default-features = false }
 pulldown-cmark = "0.13.4"
 regex = "1.12.4"
-rust-embed = "8.12.0"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.151"
 sqlx = { version = "0.9.0", features = ["runtime-tokio", "postgres", "time", "macros"] }
 syntect = "5.3.0"
 time = { version = "0.3.55", features = ["formatting", "parsing", "macros"] }
-tokio = { version = "1.53.1", features = ["rt-multi-thread"] }
-tower-http = { version = "0.7.0", features = ["fs", "trace"] }
-tower-livereload = "0.10.3"
-tower-sessions = "0.15.0"
-tower-sessions-core = { version = "0.15.0", features = ["axum-core", "deletion-task"] }
-tower-sessions-sqlx-store = { version = "0.16.0", features = ["postgres"] }
-tracing = "0.1.44"
-validator = { version = "0.21.0", features = ["derive"] }
+
+# Keep debug builds fast while retaining line tables for useful backtraces.
+[profile.dev]
+debug = "line-tables-only"
+
+# Dependencies do not need debug info during development.
+[profile.dev.package."*"]
+debug = false
+
+# Improve runtime performance for deployment builds.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

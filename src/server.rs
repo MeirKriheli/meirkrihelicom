@@ -6,17 +6,17 @@
 
 use std::sync::Arc;
 
-use axum::extract::DefaultBodyLimit;
-use axum::{middleware, Extension, Router};
-use axum_csrf::{CsrfConfig, CsrfLayer, SameSite};
-use tokio::net::TcpListener;
-use tower_http::trace::{self, TraceLayer};
-use tower_livereload::LiveReloadLayer;
-use tower_sessions::cookie::{time::Duration, SameSite as SessionSameSite};
-use tower_sessions::SessionManagerLayer;
-use tower_sessions_core::Expiry;
-use tower_sessions_sqlx_store::PostgresStore;
-use tracing::Level;
+use lahak::axum::extract::DefaultBodyLimit;
+use lahak::axum::{middleware, Extension, Router};
+use lahak::axum_csrf::{CsrfConfig, CsrfLayer, SameSite};
+use lahak::tokio::net::TcpListener;
+use lahak::tower_http::trace::{self, TraceLayer};
+use lahak::tower_livereload::LiveReloadLayer;
+use lahak::tower_sessions::cookie::{time::Duration, SameSite as SessionSameSite};
+use lahak::tower_sessions::SessionManagerLayer;
+use lahak::tower_sessions_core::Expiry;
+use lahak::tower_sessions_sqlx_store::PostgresStore;
+use lahak::tracing::Level;
 
 use lahak::auth::{AuthConfig, DatabaseBackend};
 use lahak::core::app::{get_routes, AppRegistration};
@@ -218,8 +218,8 @@ mod admin_catalog {
     use std::borrow::Cow;
     use std::collections::HashMap;
 
-    use fluent_templates::fluent_bundle::FluentValue;
-    use fluent_templates::{LanguageIdentifier, Loader};
+    use lahak::fluent_templates::fluent_bundle::FluentValue;
+    use lahak::fluent_templates::{LanguageIdentifier, Loader};
 
     /// Loader for the admin site: site catalog first (custom content admin
     /// labels), then the framework admin catalog. Core fallbacks are handled
@@ -264,7 +264,7 @@ fn mount_admin(
     settings: &Settings,
     registrations: &[AppRegistration],
 ) -> Router<lahak::core::state::AppState> {
-    use axum::{middleware, Extension, Router};
+    use lahak::axum::{middleware, Extension, Router};
     use lahak::admin::admin::history::AdminHistory;
     use lahak::admin::AdminSite;
     use lahak::auth::admin::{add_admin_noindex, admin_guard, AuthAdminAuthorizer, DbAdminHistory};
@@ -307,7 +307,7 @@ fn mount_admin(
 
 #[cfg(all(test, feature = "admin"))]
 mod tests {
-    use fluent_templates::{LanguageIdentifier, Loader};
+    use lahak::fluent_templates::{LanguageIdentifier, Loader};
 
     use super::admin_catalog::ADMIN_CATALOG;
 

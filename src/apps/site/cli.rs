@@ -1,4 +1,4 @@
-use clap::{ArgMatches, Command};
+use lahak::clap::{ArgMatches, Command};
 use lahak::core::app::CliCommandHandler;
 use lahak::core::configuration::Settings;
 use lahak::core::db::{get_db_conn, ConnOpts};
@@ -13,7 +13,7 @@ pub fn get_commands() -> Vec<Command> {
     vec![Command::new("render-content").about("Re-render all stored Markdown/HTML content")]
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl CliCommandHandler for SiteCliHandler {
     async fn handle_command(
         &self,

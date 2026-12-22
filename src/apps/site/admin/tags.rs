@@ -7,9 +7,9 @@ use lahak::core::forms::{FormErrors, TextInput};
 use lahak::core::state::AppState;
 use lahak::core::urls::Url;
 use lahak::{url_args, CsrfProtected, LahakForm};
-use serde::Deserialize;
+use lahak::serde::Deserialize;
 use sqlx::Postgres;
-use validator::Validate;
+use lahak::validator::Validate;
 
 use super::common::{apply_search, db_error, order_by, parse_id};
 use crate::apps::site::content::slugify;
@@ -31,6 +31,8 @@ const TAG_LIST: AdminListConfig = AdminListConfig::new()
 pub struct TagAdmin;
 
 #[derive(Default, Deserialize, LahakForm, CsrfProtected, Validate)]
+#[serde(crate = "lahak::serde")]
+#[validate(crate = "lahak::validator")]
 #[serde(default)]
 pub struct TagForm {
     pub authentication_token: String,
@@ -47,7 +49,7 @@ pub struct TagForm {
     pub _form_errors: Option<FormErrors>,
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl AdminForm for TagForm {
     async fn submit(
         &self,
@@ -97,7 +99,7 @@ impl AdminForm for TagForm {
     }
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl AdminCrudModule for TagAdmin {
     const META: &'static AdminMeta = &TAG_META;
     const LIST: AdminListConfig = TAG_LIST;
@@ -107,7 +109,7 @@ impl AdminCrudModule for TagAdmin {
     async fn get_list(
         state: &AppState,
         query: &ListQuery,
-        _request: &axum::extract::Request,
+        _request: &lahak::axum::extract::Request,
     ) -> Result<ListPage, AdminError> {
         let mut count_builder =
             sqlx::QueryBuilder::<Postgres>::new("SELECT COUNT(*) FROM tags t WHERE TRUE");
@@ -156,7 +158,7 @@ impl AdminCrudModule for TagAdmin {
         let rows = rows
             .into_iter()
             .map(|(id, name, slug, count)| {
-                serde_json::json!({
+                lahak::serde_json::json!({
                     "id": id.to_string(),
                     "name": name,
                     "slug": slug,

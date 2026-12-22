@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Arg, ArgAction, ArgMatches, Command};
+use lahak::clap::{Arg, ArgAction, ArgMatches, Command};
 use lahak::core::app::{AppRegistration, CliCommandRegistry, HostCliCommandHandler};
 use lahak::core::checks::{fails_at, CheckLevel};
 use lahak::core::cli::{Args, CliMetadata};
@@ -11,7 +11,7 @@ use lahak::core::telemetry::{get_subscriber, init_subscriber};
 
 /// Run the site CLI using this crate's package metadata.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let runtime = tokio::runtime::Runtime::new()?;
+    let runtime = lahak::tokio::runtime::Runtime::new()?;
     runtime.block_on(run_async())
 }
 
@@ -65,7 +65,7 @@ async fn run_async() -> Result<(), Box<dyn std::error::Error>> {
 
 struct RunServerCommand;
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl HostCliCommandHandler for RunServerCommand {
     async fn handle_command(
         &self,
@@ -98,7 +98,7 @@ impl HostCliCommandHandler for RunServerCommand {
         let (listener, app, session_store) =
             crate::server::build_application(settings, registrations).await;
         let app = if settings.application.production {
-            app.layer(axum::middleware::from_fn(
+            app.layer(lahak::axum::middleware::from_fn(
                 crate::security::apply_security_headers,
             ))
         } else {
@@ -110,7 +110,7 @@ impl HostCliCommandHandler for RunServerCommand {
 
 struct ShowRoutesCommand;
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl HostCliCommandHandler for ShowRoutesCommand {
     async fn handle_command(
         &self,

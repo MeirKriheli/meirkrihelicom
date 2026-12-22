@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, HashMap};
 
-use askama::Template;
-use axum::extract::{Path, Request, State};
-use axum::http::{header, StatusCode};
-use axum::middleware::Next;
-use axum::response::{IntoResponse, Response};
+use lahak::askama::Template;
+use lahak::axum::extract::{Path, Request, State};
+use lahak::axum::http::{header, StatusCode};
+use lahak::axum::middleware::Next;
+use lahak::axum::response::{IntoResponse, Response};
 use time::format_description::well_known::Rfc2822;
 use time::{Date, OffsetDateTime};
 
@@ -41,7 +41,7 @@ fn site_result<T: IntoResponse>(result: Result<T, SiteError>) -> Response {
         Ok(value) => value.into_response(),
         Err(SiteError::NotFound) => (StatusCode::NOT_FOUND, "Not found").into_response(),
         Err(SiteError::Internal(message)) => {
-            tracing::error!("site request failed: {message}");
+            lahak::tracing::error!("site request failed: {message}");
             (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error").into_response()
         }
     }
@@ -119,7 +119,7 @@ pub async fn not_found_middleware(
     match render_not_found(&state, meta, &path).await {
         Ok(not_found) => not_found,
         Err(SiteError::Internal(message)) => {
-            tracing::debug!("not found page render failed: {message}");
+            lahak::tracing::debug!("not found page render failed: {message}");
             response
         }
         Err(SiteError::NotFound) => response,
@@ -130,7 +130,7 @@ fn permanent_redirect(url: &str) -> Response {
     Response::builder()
         .status(StatusCode::MOVED_PERMANENTLY)
         .header(header::LOCATION, url)
-        .body(axum::body::Body::empty())
+        .body(lahak::axum::body::Body::empty())
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
@@ -216,8 +216,8 @@ const SOCIAL_PROFILES: [&str; 3] = [
 ];
 
 /// Serialize JSON-LD for embedding inside a `<script>` element.
-fn json_ld_string(value: &serde_json::Value) -> String {
-    serde_json::to_string(value)
+fn json_ld_string(value: &lahak::serde_json::Value) -> String {
+    lahak::serde_json::to_string(value)
         .unwrap_or_default()
         .replace('<', "\\u003c")
         .replace('>', "\\u003e")
@@ -228,7 +228,7 @@ fn json_ld_string(value: &serde_json::Value) -> String {
 
 fn home_json_ld(base_url: &str, meta: &TemplateMeta, description: &str) -> String {
     let base = base_url.trim_end_matches('/');
-    let value = serde_json::json!({
+    let value = lahak::serde_json::json!({
         "@context": "https://schema.org",
         "@graph": [
             {
@@ -253,7 +253,7 @@ fn home_json_ld(base_url: &str, meta: &TemplateMeta, description: &str) -> Strin
 
 fn page_json_ld(base_url: &str, meta: &TemplateMeta, head: &PageHead, schema_type: &str) -> String {
     let base = base_url.trim_end_matches('/');
-    let value = serde_json::json!({
+    let value = lahak::serde_json::json!({
         "@context": "https://schema.org",
         "@type": schema_type,
         "name": &head.title,
@@ -279,13 +279,13 @@ fn post_json_ld(
     modified: &str,
 ) -> String {
     let base = base_url.trim_end_matches('/');
-    let author = serde_json::json!({
+    let author = lahak::serde_json::json!({
         "@type": "Person",
         "name": &meta.site_name,
         "url": format!("{base}/"),
         "sameAs": SOCIAL_PROFILES
     });
-    let mut article = serde_json::json!({
+    let mut article = lahak::serde_json::json!({
         "@type": "BlogPosting",
         "headline": title,
         "description": &head.description,
@@ -299,9 +299,9 @@ fn post_json_ld(
         "image": &head.og_image
     });
     if !head.keywords.is_empty() {
-        article["keywords"] = serde_json::json!(&head.keywords);
+        article["keywords"] = lahak::serde_json::json!(&head.keywords);
     }
-    let value = serde_json::json!({
+    let value = lahak::serde_json::json!({
         "@context": "https://schema.org",
         "@graph": [
             article,
@@ -1047,7 +1047,7 @@ async fn feed_inner(
     let response = Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")
-        .body(axum::body::Body::from(body))
+        .body(lahak::axum::body::Body::from(body))
         .map_err(|error| SiteError::Internal(format!("feed response error: {error}")))?;
     Ok(response)
 }
@@ -1063,7 +1063,7 @@ pub async fn sitemap(State(state): State<AppState>) -> Response {
         Ok(body) => Response::builder()
             .status(StatusCode::OK)
             .header(header::CONTENT_TYPE, "application/xml; charset=utf-8")
-            .body(axum::body::Body::from(body))
+            .body(lahak::axum::body::Body::from(body))
             .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
         Err(error) => site_result::<()>(Err(error)),
     }
@@ -1269,10 +1269,10 @@ pub async fn robots(State(state): State<AppState>) -> Response {
         Ok(body) => Response::builder()
             .status(StatusCode::OK)
             .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
-            .body(axum::body::Body::from(body))
+            .body(lahak::axum::body::Body::from(body))
             .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response()),
         Err(error) => {
-            tracing::error!("robots render failed: {error}");
+            lahak::tracing::error!("robots render failed: {error}");
             StatusCode::INTERNAL_SERVER_ERROR.into_response()
         }
     }
@@ -1312,7 +1312,7 @@ fn legacy_tag_feed_target(language: &str, slug: &str) -> String {
 // ---------------------------------------------------------------------------
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "home.html")]
+#[template(path = "home.html", askama = lahak::askama)]
 pub struct HomeTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1331,7 +1331,7 @@ pub struct PaginationLink {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "post_list.html")]
+#[template(path = "post_list.html", askama = lahak::askama)]
 pub struct PostListTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1353,7 +1353,7 @@ pub struct TranslationLink {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "post.html")]
+#[template(path = "post.html", askama = lahak::askama)]
 pub struct PostTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1381,7 +1381,7 @@ pub struct TalkCardView {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "talks.html")]
+#[template(path = "talks.html", askama = lahak::askama)]
 pub struct TalksTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1391,7 +1391,7 @@ pub struct TalksTemplate {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "page.html")]
+#[template(path = "page.html", askama = lahak::askama)]
 pub struct PageTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1400,7 +1400,7 @@ pub struct PageTemplate {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "tags_index.html")]
+#[template(path = "tags_index.html", askama = lahak::askama)]
 pub struct TagsIndexTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1410,7 +1410,7 @@ pub struct TagsIndexTemplate {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "tag.html")]
+#[template(path = "tag.html", askama = lahak::askama)]
 pub struct TagTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1420,7 +1420,7 @@ pub struct TagTemplate {
 }
 
 #[derive(Template, TemplateResponse)]
-#[template(path = "not_found.html")]
+#[template(path = "not_found.html", askama = lahak::askama)]
 pub struct NotFoundTemplate {
     meta: TemplateMeta,
     chrome: Chrome,
@@ -1440,7 +1440,7 @@ struct FeedItemView {
 }
 
 #[derive(Template)]
-#[template(path = "feed.xml")]
+#[template(path = "feed.xml", askama = lahak::askama)]
 struct FeedTemplate {
     feed_title: String,
     feed_description: String,
@@ -1464,13 +1464,13 @@ struct SitemapUrl {
 }
 
 #[derive(Template)]
-#[template(path = "sitemap.xml")]
+#[template(path = "sitemap.xml", askama = lahak::askama)]
 struct SitemapTemplate {
     urls: Vec<SitemapUrl>,
 }
 
 #[derive(Template)]
-#[template(path = "robots.txt")]
+#[template(path = "robots.txt", askama = lahak::askama)]
 struct RobotsTemplate {
     allow: bool,
     sitemap_url: String,
@@ -1491,7 +1491,7 @@ mod tests {
 
     #[test]
     fn production_robots_does_not_advertise_internal_paths() {
-        use askama::Template as _;
+        use lahak::askama::Template as _;
 
         let template = RobotsTemplate {
             allow: true,
@@ -1539,7 +1539,7 @@ mod tests {
 
     #[test]
     fn json_ld_escapes_html_sensitive_characters() {
-        let value = serde_json::json!({"title": "</script><b>&\u{2028}"});
+        let value = lahak::serde_json::json!({"title": "</script><b>&\u{2028}"});
         let rendered = json_ld_string(&value);
         assert!(!rendered.contains('<'));
         assert!(!rendered.contains('>'));

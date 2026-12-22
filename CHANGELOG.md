@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated Lahak to 0.7.0.
+- Updated Lahak to 0.8.0.
+- Switched to Lahak's re-exported supporting crates, removing duplicate direct
+  dependencies.
+- Tuned debug and release build profiles for faster local iteration and better
+  release performance.
 - Replaced the post tags checkbox list with Lahak's searchable two-pane
   `FilteredSelectMultiple` widget.
 - Admin model forms now include "Save and continue editing" and "Save and add

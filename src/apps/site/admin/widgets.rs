@@ -1,6 +1,6 @@
 //! Custom admin form widgets.
 
-use askama::Template;
+use lahak::askama::Template;
 use lahak::core::extractors::TemplateMeta;
 use lahak::core::forms::{Attrs, BoundField, Media, Widget};
 
@@ -97,7 +97,7 @@ fn render_editor(field: &BoundField<'_>, attrs: &Attrs, rows: Option<u32>) -> St
 }
 
 #[derive(Template)]
-#[template(path = "admin/markdown_editor.html")]
+#[template(path = "admin/markdown_editor.html", askama = lahak::askama)]
 struct MarkdownEditorTemplate<'a> {
     field: &'a BoundField<'a>,
     attrs: &'a Attrs,

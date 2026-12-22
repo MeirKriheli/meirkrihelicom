@@ -7,9 +7,9 @@ use lahak::core::forms::{Choices, FormErrors, Select, Textarea, TextInput};
 use lahak::core::state::AppState;
 use lahak::core::urls::Url;
 use lahak::{url_args, CsrfProtected, LahakForm};
-use serde::Deserialize;
+use lahak::serde::Deserialize;
 use sqlx::Postgres;
-use validator::Validate;
+use lahak::validator::Validate;
 
 use super::common::{
     apply_search, body_format_choices, db_error, kind_choices, order_by, parse_id,
@@ -48,6 +48,8 @@ const PAGE_FIELDSETS: &[AdminFieldset] = &[
 pub struct PageAdmin;
 
 #[derive(Default, Deserialize, LahakForm, CsrfProtected, Validate)]
+#[serde(crate = "lahak::serde")]
+#[validate(crate = "lahak::validator")]
 #[serde(default)]
 pub struct PageForm {
     pub authentication_token: String,
@@ -181,7 +183,7 @@ impl PageForm {
     }
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl AdminForm for PageForm {
     async fn prepare(&mut self, _state: &AppState, _id: Option<&str>) -> Result<(), AdminError> {
         self.prepare_choices();
@@ -322,7 +324,7 @@ impl AdminForm for PageForm {
     }
 }
 
-#[async_trait::async_trait]
+#[lahak::async_trait]
 impl AdminCrudModule for PageAdmin {
     const META: &'static AdminMeta = &PAGE_META;
     const LIST: AdminListConfig = PAGE_LIST;
@@ -336,7 +338,7 @@ impl AdminCrudModule for PageAdmin {
     async fn get_list(
         state: &AppState,
         query: &ListQuery,
-        _request: &axum::extract::Request,
+        _request: &lahak::axum::extract::Request,
     ) -> Result<ListPage, AdminError> {
         let mut count_builder = sqlx::QueryBuilder::<Postgres>::new(
             "SELECT COUNT(*)
@@ -398,7 +400,7 @@ impl AdminCrudModule for PageAdmin {
         let rows = rows
             .into_iter()
             .map(|(id, slug, kind, menu_order, title_he, title_en)| {
-                serde_json::json!({
+                lahak::serde_json::json!({
                     "id": id.to_string(),
                     "title_he": title_he,
                     "title_en": title_en,
