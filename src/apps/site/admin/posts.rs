@@ -6,7 +6,7 @@ use lahak::admin::admin::list::{
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
 use lahak::core::forms::{
-    CheckboxSelectMultiple, Choices, DateInput, FormErrors, TextInput, Textarea,
+    Choices, DateInput, FilteredSelectMultiple, FormErrors, TextInput, Textarea,
 };
 use lahak::core::state::AppState;
 use lahak::{CsrfProtected, LahakForm};
@@ -96,7 +96,7 @@ pub struct PostForm {
     pub is_draft: bool,
 
     #[widget(
-        CheckboxSelectMultiple::new(),
+        FilteredSelectMultiple::new(),
         options = "tag_options",
         label = "tags",
         required = false

@@ -5,6 +5,16 @@ All notable changes to meirkriheli.com are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Updated Lahak to 0.5.0.
+- Replaced the post tags checkbox list with Lahak's searchable two-pane
+  `FilteredSelectMultiple` widget.
+- Admin model forms now include "Save and continue editing" and "Save and add
+  another" actions.
+
 ## [0.2.3] - 2026-12-20
 
 ### Changed

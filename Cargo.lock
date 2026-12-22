@@ -326,18 +326,18 @@ dependencies = [
 
 [[package]]
 name = "axum_csrf"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "159933b8c6d6c161cc8d6e1dc6ba7977e8b741dbf27f7294054d3ab1ca944f54"
+checksum = "e787c1949d768002620f73b7bfd2fb95c95473f01c2d2945a396416d71ba93dc"
 dependencies = [
  "async-trait",
  "axum-core",
  "base64ct",
  "cookie",
- "hmac 0.12.1",
+ "hmac 0.13.0",
  "http",
- "rand 0.8.8",
- "sha2 0.10.9",
+ "rand 0.10.5",
+ "sha2 0.11.3",
  "thiserror",
  "time",
  "tower-layer",
@@ -1866,9 +1866,9 @@ dependencies = [
 
 [[package]]
 name = "lahak"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f32286df8dac15ee02550dfaa9744d30dc6bf4f67e35e6a6c7b4c3e0a265e55c"
+checksum = "4e5d03af4b955e44085d5766466296df8346cfc48d101a0c2e466a7693edb68d"
 dependencies = [
  "askama",
  "async-trait",
@@ -1893,9 +1893,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-admin"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b57e969498a6afa853a25de85641b1734f1e2ab5486822d71c6610caec300355"
+checksum = "c45c35f3f96afea801b8174213f766c84c61d8376cf1b1b1a23e094e78e1c953"
 dependencies = [
  "askama",
  "async-trait",
@@ -1923,9 +1923,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-assets-build"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "044bfae777f803f2b391f33f7833ba6a49969ac84fc3dfa10b4fe0143be8a304"
+checksum = "0b4e4b19e6d79655147b741ab291d0b56eef2ae5506bbe3d71be3e9b228e5b4b"
 dependencies = [
  "flate2",
  "lightningcss",
@@ -1933,9 +1933,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-auth"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14ec2297d053ed7266011b1c038b1f6bab432cfd03bde0be46a3387f99290e8a"
+checksum = "ed040d34e36f93980eacbab90e7df2288a4178bdd08261a4a42adec497c7cdc2"
 dependencies = [
  "askama",
  "async-trait",
@@ -1968,9 +1968,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-core"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2123d65c05404fd9ebfeba089d0d41863993905d14f76b5811c2e249854fe704"
+checksum = "73387889e8877c1c9904c1e21a1053753ccbd4565ee2d9614ca09a1eaf25c932"
 dependencies = [
  "askama",
  "async-trait",
@@ -2012,9 +2012,9 @@ dependencies = [
 
 [[package]]
 name = "lahak_derive"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33dd479a1dfc41bdeaaf217548178475a957a765a2267f477a6bbaa005722fd4"
+checksum = "339b6ac76e4c070af0b7a55731e74393fcad68688b4e52963de2cb9397564cfd"
 dependencies = [
  "darling 0.24.1",
  "heck",
