@@ -173,4 +173,17 @@ mod tests {
         assert_eq!(media.css, vec![EDITOR_CSS_PATH.to_owned()]);
         assert_eq!(media.js, vec![EDITOR_JS_PATH.to_owned()]);
     }
+
+    #[test]
+    fn bundled_editor_script_loads_the_built_stylesheet() {
+        let bundle = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/js/admin-markdown-editor.js"
+        ))
+        .expect("admin markdown editor bundle should exist");
+        assert!(
+            bundle.contains(EDITOR_CSS_PATH),
+            "bundle should load {EDITOR_CSS_PATH}"
+        );
+    }
 }

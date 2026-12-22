@@ -33,7 +33,7 @@ import DOMPurify from "dompurify";
   }
 
   const STYLE_ID = "admin-markdown-editor-styles";
-  const STYLE_URL = "/static/site/css/admin-markdown-editor.css";
+  const STYLE_URL = "/static/site/css/admin-markdown-editor.min.css";
 
   const highlightStyle = HighlightStyle.define([
     { tag: tags.heading, color: "var(--md-syntax-heading)", fontWeight: "700" },
