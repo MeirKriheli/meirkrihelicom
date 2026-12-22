@@ -1866,9 +1866,9 @@ dependencies = [
 
 [[package]]
 name = "lahak"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30ce2be793369f305a136e2c6c43588c20d4549fe4c0fcd83512a1849342681e"
+checksum = "e1865e3b4f6f2fb3b2d6c2ca44a8abf386220c65cd9b12811c82049f79b307e4"
 dependencies = [
  "askama",
  "async-trait",
@@ -1899,9 +1899,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-admin"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "379cbd38b260496e55effbcfbbe4e70367cdba66be6fecd141abb5906763d384"
+checksum = "bb80563e9da21babe6a43875d4a519ea12f68461a90556d0e1b566592f464cb2"
 dependencies = [
  "askama",
  "async-trait",
@@ -1929,9 +1929,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-assets-build"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bdfb22caf29244d5c701c9405c526a0a9ba7d3053531a5317285187fc354914f"
+checksum = "1da50a57b3a9a39047551a023d055e493cfb04211cfcf3715a2ef32383ba84b7"
 dependencies = [
  "flate2",
  "lightningcss",
@@ -1939,9 +1939,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-auth"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "857855f82e27cdff8e16d178b3eb7b644fd2fc054ebc2adc096331e546002551"
+checksum = "a8eac02ab5e9ff86094a80783ba2688618eb9a6bd05f25baeb7028ae7280127a"
 dependencies = [
  "askama",
  "async-trait",
@@ -1974,9 +1974,9 @@ dependencies = [
 
 [[package]]
 name = "lahak-core"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd5abbc83ae2cbfd92d0e9924633dc56a3b53a43f9765e195ea71b70e43cdb1c"
+checksum = "2d77a208a6c44c42a3e7c51985cff91781763fbac9ac49d567b7d6487aa82e4a"
 dependencies = [
  "askama",
  "async-trait",
@@ -2018,9 +2018,9 @@ dependencies = [
 
 [[package]]
 name = "lahak_derive"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "194732aa9e3d96cdd19324b190271dd986bee35200bd8e591443caa0af8071a9"
+checksum = "ba164caf8eee74596e856d779bb35eb9b852d342bbe021f2e5f3627456ca1a66"
 dependencies = [
  "darling 0.24.1",
  "heck",

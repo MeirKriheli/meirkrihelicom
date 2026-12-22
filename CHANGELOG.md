@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Updated Lahak to 0.8.0.
+- Updated Lahak to 0.9.0.
 - Switched to Lahak's re-exported supporting crates, removing duplicate direct
   dependencies.
 - Tuned debug and release build profiles for faster local iteration and better
@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin model forms now include "Save and continue editing" and "Save and add
   another" actions.
 - Admin edit pages for posts, pages, tags, and talks now include a localized
-  "View on site" link.
+  "View on site" link in the page heading.
 
 ## [0.2.3] - 2026-12-20
 

@@ -19,11 +19,11 @@ default = ["admin"]
 admin = ["lahak/admin"]
 
 [build-dependencies]
-lahak-assets-build = "0.8.0"
+lahak-assets-build = "0.9.0"
 
 [dependencies]
 ammonia = "4.2.6"
-lahak = { version = "0.8.0", default-features = false }
+lahak = { version = "0.9.0", default-features = false }
 pulldown-cmark = "0.13.4"
 regex = "1.12.4"
 sqlx = { version = "0.9.0", features = ["runtime-tokio", "postgres", "time", "macros"] }
