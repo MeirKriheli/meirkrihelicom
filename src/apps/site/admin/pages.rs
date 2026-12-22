@@ -2,9 +2,11 @@ use lahak::admin::admin::errors::AdminError;
 use lahak::admin::admin::list::{AdminListConfig, ListPage, ListQuery};
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
+use lahak::core::extractors::TemplateMeta;
 use lahak::core::forms::{Choices, FormErrors, Select, Textarea, TextInput};
 use lahak::core::state::AppState;
-use lahak::{CsrfProtected, LahakForm};
+use lahak::core::urls::Url;
+use lahak::{url_args, CsrfProtected, LahakForm};
 use serde::Deserialize;
 use sqlx::Postgres;
 use validator::Validate;
@@ -472,6 +474,44 @@ impl AdminCrudModule for PageAdmin {
             }
         }
         Ok(Some(form))
+    }
+
+    async fn view_on_site_url(
+        state: &AppState,
+        meta: &TemplateMeta,
+        id: &str,
+        form: Option<&Self::EditForm>,
+    ) -> Result<Option<Url>, AdminError> {
+        let (slug, kind) = match form {
+            Some(form) => (form.slug.clone(), form.kind.clone()),
+            None => {
+                let page_id = parse_id(id)?;
+                let Some((slug, kind)) = sqlx::query_as::<_, (String, String)>(
+                    "SELECT slug, kind FROM pages WHERE id = $1",
+                )
+                .bind(page_id)
+                .fetch_optional(&state.db_pool)
+                .await
+                .map_err(db_error)?
+                else {
+                    return Ok(None);
+                };
+                (slug, kind)
+            }
+        };
+
+        let (route, args) = match kind.as_str() {
+            "home" => ("site:home", url_args!()),
+            "posts_index" => ("site:post_list", url_args!()),
+            "tags_index" => ("site:tags_index", url_args!()),
+            "talks" => ("site:talks", url_args!()),
+            "page" => ("site:page_detail", url_args!("slug" => slug)),
+            _ => return Ok(None),
+        };
+
+        meta.reverse_for_language(&meta.language, route, args)
+            .map(Some)
+            .map_err(AdminError::internal)
     }
 
     async fn delete(state: &AppState, id: &str) -> Result<String, AdminError> {

@@ -2,9 +2,11 @@ use lahak::admin::admin::errors::AdminError;
 use lahak::admin::admin::list::{AdminListConfig, ListPage, ListQuery};
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
+use lahak::core::extractors::TemplateMeta;
 use lahak::core::forms::{FormErrors, TextInput, Textarea};
 use lahak::core::state::AppState;
-use lahak::{CsrfProtected, LahakForm};
+use lahak::core::urls::Url;
+use lahak::{url_args, CsrfProtected, LahakForm};
 use serde::Deserialize;
 use sqlx::Postgres;
 use validator::Validate;
@@ -369,6 +371,39 @@ impl AdminCrudModule for TalkAdmin {
             }
         }
         Ok(Some(form))
+    }
+
+    async fn view_on_site_url(
+        state: &AppState,
+        _meta: &TemplateMeta,
+        id: &str,
+        form: Option<&Self::EditForm>,
+    ) -> Result<Option<Url>, AdminError> {
+        let talk_url = match form {
+            Some(form) => form.talk_url.clone(),
+            None => {
+                let talk_id = parse_id(id)?;
+                let Some(talk_url) =
+                    sqlx::query_scalar::<_, String>("SELECT talk_url FROM talks WHERE id = $1")
+                        .bind(talk_id)
+                        .fetch_optional(&state.db_pool)
+                        .await
+                        .map_err(db_error)?
+                else {
+                    return Ok(None);
+                };
+                talk_url
+            }
+        };
+        let Some(path) = talk_url.strip_prefix("/talks/") else {
+            return Ok(None);
+        };
+
+        state
+            .urls
+            .reverse("site:talk_file", url_args!("path" => path))
+            .map(Some)
+            .map_err(AdminError::internal)
     }
 
     async fn delete(state: &AppState, id: &str) -> Result<String, AdminError> {

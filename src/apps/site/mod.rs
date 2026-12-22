@@ -94,7 +94,7 @@ pub fn register() -> AppRegistration {
         .unnamed("/health-check")
         .unnamed("/img/{*path}")
         .unnamed("/font/{*path}")
-        .unnamed("/talks/{*path}")
+        .route("talk_file", "/talks/{*path}")
         .unnamed("/favicon.ico");
 
     let registration = AppRegistration::new("site", "", router)

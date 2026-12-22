@@ -5,11 +5,13 @@ use lahak::admin::admin::list::{
 };
 use lahak::admin::admin::module::{AdminCrudModule, AdminFieldset, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
+use lahak::core::extractors::TemplateMeta;
 use lahak::core::forms::{
     Choices, DateInput, FilteredSelectMultiple, FormErrors, TextInput, Textarea,
 };
 use lahak::core::state::AppState;
-use lahak::{CsrfProtected, LahakForm};
+use lahak::core::urls::Url;
+use lahak::{url_args, CsrfProtected, LahakForm};
 use serde::Deserialize;
 use sqlx::Postgres;
 use time::Date;
@@ -684,6 +686,51 @@ impl AdminCrudModule for PostAdmin {
             }
         }
         Ok(Some(form))
+    }
+
+    async fn view_on_site_url(
+        state: &AppState,
+        meta: &TemplateMeta,
+        id: &str,
+        form: Option<&Self::EditForm>,
+    ) -> Result<Option<Url>, AdminError> {
+        let (slug, published_date, is_draft) = match form {
+            Some(form) => (
+                form.slug.clone(),
+                parse_date(&form.published_date)?,
+                form.is_draft,
+            ),
+            None => {
+                let post_id = parse_id(id)?;
+                let Some((slug, published_date, is_draft)) =
+                    sqlx::query_as::<_, (String, Date, bool)>(
+                        "SELECT slug, published_date, is_draft FROM posts WHERE id = $1",
+                    )
+                    .bind(post_id)
+                    .fetch_optional(&state.db_pool)
+                    .await
+                    .map_err(db_error)?
+                else {
+                    return Ok(None);
+                };
+                (slug, published_date, is_draft)
+            }
+        };
+        if is_draft {
+            return Ok(None);
+        }
+
+        meta.reverse_for_language(
+            &meta.language,
+            "site:post_detail",
+            url_args!(
+                "year" => format!("{:04}", published_date.year()),
+                "month" => format!("{:02}", published_date.month() as u8),
+                "slug" => slug
+            ),
+        )
+        .map(Some)
+        .map_err(AdminError::internal)
     }
 
     async fn delete(state: &AppState, id: &str) -> Result<String, AdminError> {

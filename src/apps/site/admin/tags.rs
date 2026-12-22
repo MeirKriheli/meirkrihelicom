@@ -2,9 +2,11 @@ use lahak::admin::admin::errors::AdminError;
 use lahak::admin::admin::list::{AdminListConfig, ListPage, ListQuery};
 use lahak::admin::admin::module::{AdminCrudModule, AdminForm, AdminSubmitResult};
 use lahak::core::admin::AdminMeta;
+use lahak::core::extractors::TemplateMeta;
 use lahak::core::forms::{FormErrors, TextInput};
 use lahak::core::state::AppState;
-use lahak::{CsrfProtected, LahakForm};
+use lahak::core::urls::Url;
+use lahak::{url_args, CsrfProtected, LahakForm};
 use serde::Deserialize;
 use sqlx::Postgres;
 use validator::Validate;
@@ -188,6 +190,38 @@ impl AdminCrudModule for TagAdmin {
             slug,
             ..TagForm::default()
         }))
+    }
+
+    async fn view_on_site_url(
+        state: &AppState,
+        meta: &TemplateMeta,
+        id: &str,
+        form: Option<&Self::EditForm>,
+    ) -> Result<Option<Url>, AdminError> {
+        let slug = match form {
+            Some(form) => form.slug.clone(),
+            None => {
+                let tag_id = parse_id(id)?;
+                let Some(slug) =
+                    sqlx::query_scalar::<_, String>("SELECT slug FROM tags WHERE id = $1")
+                        .bind(tag_id)
+                        .fetch_optional(&state.db_pool)
+                        .await
+                        .map_err(db_error)?
+                else {
+                    return Ok(None);
+                };
+                slug
+            }
+        };
+
+        meta.reverse_for_language(
+            &meta.language,
+            "site:tag_detail",
+            url_args!("slug" => slug),
+        )
+        .map(Some)
+        .map_err(AdminError::internal)
     }
 
     async fn delete(state: &AppState, id: &str) -> Result<String, AdminError> {
