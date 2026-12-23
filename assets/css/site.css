@@ -867,9 +867,21 @@ main > .page-body,
 /* Talks */
 .talk-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   margin-top: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .talk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .talk-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .talk-card {
