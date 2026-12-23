@@ -814,6 +814,7 @@ main > .page-body,
 
 .tag-cloud {
   align-items: baseline;
+  justify-content: center;
   gap: 0.6rem;
   margin-top: 1.5rem;
   margin-inline: auto;
