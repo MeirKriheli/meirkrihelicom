@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block head_styles %}
-  <link rel="stylesheet" href="/static/site/css/syntax.min.css">
+  <link rel="stylesheet" href="/static/site/css/syntax.min.css?v=1">
 {% endblock %}
 
 {% block content %}
@@ -59,7 +59,7 @@
       <h2 id="comments-heading">{{ chrome.labels.comments }}</h2>
       <div id="disqus_thread"></div>
       <noscript>{{ chrome.labels.comments_noscript }}</noscript>
-      <script src="/static/site/js/disqus.js" data-shortname="{{ disqus_shortname }}" data-language="{{ meta.language }}" defer></script>
+      <script src="/static/site/js/disqus.js?v=1" data-shortname="{{ disqus_shortname }}" data-language="{{ meta.language }}" defer></script>
     </section>
   </footer>
 </article>
